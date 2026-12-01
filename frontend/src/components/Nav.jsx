@@ -40,7 +40,7 @@ export default function Nav({ variant = "app" }) {
       data-testid="app-nav"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-10">
-        <Link to="/" className="flex items-center gap-2" data-testid="nav-logo">
+        <Link to="/" className="flex shrink-0 items-center gap-2" data-testid="nav-logo">
           <span
             className="inline-block h-8 w-8 rounded-full"
             style={{ background: "radial-gradient(circle at 30% 30%, #E7B98A, #D97757 55%, #8A4A31)" }}
@@ -48,21 +48,21 @@ export default function Nav({ variant = "app" }) {
           <span className="font-display text-2xl tracking-tight">InviteCraft</span>
         </Link>
 
-        <nav className="hidden items-center gap-8 sm:flex">
-          {links.map((l) => renderLink(l, "chip-label hover:text-[#D97757] smooth"))}
+        <nav className="hidden items-center gap-6 md:flex lg:gap-8">
+          {links.map((l) => renderLink(l, "chip-label whitespace-nowrap hover:text-[#D97757] smooth"))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {user ? (
             <>
-              <span className="hidden text-sm text-stone-600 sm:inline" data-testid="nav-user-name">
+              <span className="hidden max-w-[12rem] truncate whitespace-nowrap text-sm text-stone-600 lg:inline" data-testid="nav-user-name">
                 {user.name}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleLogout}
-                className="hidden rounded-full sm:inline-flex"
+                className="hidden rounded-full md:inline-flex"
                 data-testid="nav-logout-btn"
               >
                 <LogOut className="mr-1.5 h-4 w-4" />
@@ -71,7 +71,7 @@ export default function Nav({ variant = "app" }) {
             </>
           ) : (
             <>
-              <Link to="/login" className="hidden sm:block">
+              <Link to="/login" className="hidden md:block">
                 <Button variant="ghost" size="sm" className="rounded-full" data-testid="nav-login-btn">
                   Sign in
                 </Button>
@@ -89,7 +89,7 @@ export default function Nav({ variant = "app" }) {
           )}
           <button
             onClick={() => setMenuOpen((o) => !o)}
-            className="rounded-full p-2 text-stone-700 hover:bg-stone-100 sm:hidden"
+            className="rounded-full p-2 text-stone-700 hover:bg-stone-100 md:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             data-testid="nav-menu-btn"
@@ -101,7 +101,7 @@ export default function Nav({ variant = "app" }) {
 
       {/* Phone menu */}
       {menuOpen && (
-        <nav className="border-t border-stone-200 bg-[#FAF9F6] px-4 pb-4 pt-2 sm:hidden" data-testid="nav-mobile-menu">
+        <nav className="border-t border-stone-200 bg-[#FAF9F6] px-4 pb-4 pt-2 md:hidden" data-testid="nav-mobile-menu">
           {links.map((l) => renderLink(l, "block rounded-lg px-3 py-3 text-base hover:bg-stone-100", () => setMenuOpen(false)))}
           {user ? (
             <>
