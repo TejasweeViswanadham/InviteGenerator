@@ -4,6 +4,7 @@
 // and the overlay can be removed. The site is already visible underneath, so
 // doors, curtains and light open onto it.
 import { useMemo, useState } from "react";
+import { firstName as first } from "@/components/premium/helpers";
 
 export const OPENERS = [
   { id: "envelope", label: "Sealed envelope" },
@@ -13,7 +14,6 @@ export const OPENERS = [
   { id: "scroll", label: "Royal scroll" },
 ];
 
-const first = (n) => (n || "").trim().split(/\s+/)[0] || "";
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 function useOpening(onStart, onDone, duration) {

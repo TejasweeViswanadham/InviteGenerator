@@ -32,6 +32,26 @@ export const THEMES = {
   },
 };
 
+// Palettes made for the Temple Heritage design (usable with any design).
+THEMES.kumkum = {
+  label: "Kumkum & Gold",
+  primary: "#8B1A1A",
+  primaryDark: "#560E0E",
+  gold: "#C9922E",
+  goldLight: "#F3D27A",
+  paper: "#FFF7E6",
+  ink: "#4A2410",
+};
+THEMES.mango = {
+  label: "Mango Leaf & Gold",
+  primary: "#2F5D3A",
+  primaryDark: "#1B3A24",
+  gold: "#C9922E",
+  goldLight: "#F3D27A",
+  paper: "#FBF6E8",
+  ink: "#243B26",
+};
+
 export const themeOf = (key) => THEMES[key] || THEMES.maroon;
 
 const ornate = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/${name}.svg`;
@@ -232,3 +252,109 @@ export const PREMIUM_TEMPLATES = [
     },
   },
 ];
+
+// ---- Temple Heritage design ----
+PREMIUM_TEMPLATES.push(
+  {
+    id: "premium-temple-kumkum",
+    event_type: "wedding",
+    premium: true,
+    style: "Wedding website",
+    name: "Temple Heritage · Kumkum & Gold",
+    theme: "kumkum",
+    design: "temple",
+    data: {
+      ...cardBase("Sravani & Venkatesh", ART["Srinivasa Kalyanam"].url),
+      theme: "kumkum",
+      effects: ["flowers"],
+      website: {
+        design: "temple",
+        opener: "doors",
+        seal_symbol: "ॐ",
+        invocation: "Sri Rastu · Shubhamastu · Avighnamastu",
+        hero_image: ART["Srinivasa Kalyanam"].url,
+        hero_focus: ART["Srinivasa Kalyanam"].focus,
+        blessing_line: "With the grace of Sri Venkateswara Swamy and the blessings of our elders, we invite you to the Kalyanam of",
+        bride: "Chi. La. Sow. Sravani",
+        groom: "Chi. Venkatesh",
+        date_line: "Thursday · 11 · March · 2027",
+        time_line: "Sumuhurtham · 10:48 AM",
+        extra_line: "Vrishabha Lagnam",
+        place_line: "Sri Padmavathi Kalyana Mandapam, Tirupati",
+        story_title: "Kalyanam",
+        story_quote: "Sarva Mangala Mangalye",
+        story_text: "As the sacred fire bears witness and the nadaswaram fills the mandapam, two families come together. Please grace the occasion with your presence and blessings.",
+        reveal_events: true,
+        events: [
+          newEvent({ name: "Pellikuthuru & Pellikoduku", date: "Tuesday, 9 Mar 2027", time: "7:00 AM", venue: "Family residences, Tirupati", note: "Mangala snanam with turmeric and blessings." }),
+          newEvent({ name: "Snathakam & Kasi Yatra", date: "Thursday, 11 Mar 2027", time: "7:30 AM", venue: "Sri Padmavathi Kalyana Mandapam", note: "The groom sets off for Kasi until the bride's family brings him back." }),
+          newEvent({ name: "Sumuhurtham · Jeelakarra Bellam", date: "Thursday, 11 Mar 2027", time: "10:48 AM", venue: "Sri Padmavathi Kalyana Mandapam", note: "Followed by Mangalya Dharana and Talambralu." }),
+          newEvent({ name: "Vivaha Bhojanam", date: "Thursday, 11 Mar 2027", time: "12:30 PM", venue: "Mandapam dining hall", note: "Traditional lunch served on banana leaves." }),
+        ],
+        venue: {
+          title: "At the feet of the Seven Hills",
+          name: "Sri Padmavathi Kalyana Mandapam",
+          address: "Tiruchanur Road, Tirupati, Andhra Pradesh 517503",
+          photo: unsplash("1582510003544-4d00b7f74220"),
+          map_query: "Tiruchanur, Tirupati",
+        },
+        countdown_at: "2027-03-11T10:48",
+        gallery: galleryOf("Srinivasa Kalyanam", "Gaja Lakshmi", "Vishnu–Lakshmi", "Kolam"),
+        blessings_text: "May Sri Padmavathi Srinivasa bless the couple with a long, happy and prosperous married life.",
+        family: "With respects, the Rao & Sastry families",
+        closing: "Sri Venkateswara Prasannam",
+      },
+    },
+  },
+  {
+    id: "premium-temple-mango",
+    event_type: "wedding",
+    premium: true,
+    style: "Wedding website",
+    name: "Temple Heritage · Mango Leaf & Gold",
+    theme: "mango",
+    design: "temple",
+    data: {
+      ...cardBase("Meenakshi & Sundar", ART["Shiv–Parvati (peacocks)"].url),
+      theme: "mango",
+      effects: ["petals"],
+      website: {
+        design: "temple",
+        opener: "diya",
+        seal_symbol: "ॐ",
+        invocation: "Om Namah Shivaya",
+        hero_image: ART["Shiv–Parvati (peacocks)"].url,
+        hero_focus: ART["Shiv–Parvati (peacocks)"].focus,
+        blessing_line: "With the blessings of Sri Meenakshi Sundareswarar and our elders, we joyfully invite you to the Thirumanam of",
+        bride: "Selvi. Meenakshi",
+        groom: "Thiru. Sundar",
+        date_line: "Wednesday · 9 · June · 2027",
+        time_line: "Muhurtham · 6:00 – 7:30 AM",
+        extra_line: "Mithuna Lagnam",
+        place_line: "Sri Meenakshi Kalyana Mandapam, Madurai",
+        story_title: "Thirumanam",
+        story_quote: "Mangalyam Thanthunanena",
+        story_text: "Under the gaze of the temple towers, with mangala vadhyam and blessings of family, Meenakshi and Sundar begin their life together. Your presence will make it complete.",
+        reveal_events: false,
+        events: [
+          newEvent({ name: "Nichayathartham", date: "Sunday, 6 Jun 2027", time: "6:00 PM", venue: "Hotel Fortune Pandiyan, Madurai", note: "Exchange of thamboolam and the formal engagement." }),
+          newEvent({ name: "Nalangu", date: "Tuesday, 8 Jun 2027", time: "5:00 PM", venue: "Bride's residence, Madurai", note: "Games, songs and turmeric blessings." }),
+          newEvent({ name: "Muhurtham", date: "Wednesday, 9 Jun 2027", time: "6:00 – 7:30 AM", venue: "Sri Meenakshi Kalyana Mandapam", note: "Kanyadaanam, Mangalya Dharanam and Saptapadi." }),
+          newEvent({ name: "Reception", date: "Wednesday, 9 Jun 2027", time: "7:00 PM", venue: "Heritage Madurai", note: "Dinner and music." }),
+        ],
+        venue: {
+          title: "In the temple city",
+          name: "Sri Meenakshi Kalyana Mandapam",
+          address: "West Masi Street, Madurai, Tamil Nadu 625001",
+          photo: unsplash("1582510003544-4d00b7f74220"),
+          map_query: "West Masi Street, Madurai",
+        },
+        countdown_at: "2027-06-09T06:00",
+        gallery: galleryOf("Shiv–Parvati (peacocks)", "Sacred bond", "Shiv–Parvati (pink)", "Kolam"),
+        blessings_text: "May the divine couple bless Meenakshi and Sundar with love, wisdom and a home full of joy.",
+        family: "With love, the Pillai & Iyer families",
+        closing: "Thiruchitrambalam",
+      },
+    },
+  }
+);

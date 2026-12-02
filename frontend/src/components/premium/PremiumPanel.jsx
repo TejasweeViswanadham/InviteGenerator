@@ -13,6 +13,7 @@ import { errorMessage, uploadFile } from "@/lib/api";
 import { EFFECT_OPTIONS, fileUrl } from "@/lib/templates";
 import { ARTWORK, THEMES, newEvent } from "@/lib/premium";
 import { OPENERS } from "@/components/premium/Openers";
+import { PREMIUM_DESIGNS } from "@/components/premium/designs";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -238,6 +239,24 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
 
       {/* Style: theme, music, effects */}
       <TabsContent value="style" className="mt-6 space-y-5">
+        <Field label="Website design">
+          <div className="grid grid-cols-2 gap-2" data-testid="premium-design-picker">
+            {PREMIUM_DESIGNS.map((d) => (
+              <button
+                key={d.id}
+                onClick={() => {
+                  setWebsite({ design: d.id === "sacred" ? "" : d.id });
+                  set({ theme: d.defaultTheme });
+                }}
+                className={`rounded-lg border-2 px-3 py-2.5 text-left text-sm ${(w.design || "sacred") === d.id ? "border-[#1A1A1A] bg-stone-50" : "border-stone-200"}`}
+                data-testid={`premium-design-${d.id}`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-stone-500">Changes the layout of every section; your words and photos stay.</p>
+        </Field>
         <Field label="Opening animation (what guests see first)">
           <div className="grid grid-cols-3 gap-2" data-testid="premium-opener-picker">
             {OPENERS.map((o) => (

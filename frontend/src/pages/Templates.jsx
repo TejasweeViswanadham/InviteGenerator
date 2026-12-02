@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
 import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
+import { firstName } from "@/components/premium/helpers";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Crown, Plus, Search, Sparkles, X } from "lucide-react";
@@ -348,7 +349,7 @@ export default function Templates() {
 function PremiumCardPreview({ tpl }) {
   const t = themeOf(tpl.theme);
   const w = tpl.data.website || {};
-  const first = (n) => (n || "").trim().split(/\s+/)[0] || "";
+  const first = firstName;
   const date = w.countdown_at ? new Date(w.countdown_at) : null;
   const dateText = date && !Number.isNaN(date.getTime())
     ? date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })

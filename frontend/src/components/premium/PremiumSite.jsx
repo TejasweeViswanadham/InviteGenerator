@@ -3,6 +3,8 @@ import { MapPin, Music, Volume2, VolumeX, X } from "lucide-react";
 import EffectsLayer from "@/components/EffectsLayer";
 import { fileUrl } from "@/lib/templates";
 import { themeOf } from "@/lib/premium";
+import { firstName, parseWhen, placeShort, shortDate } from "@/components/premium/helpers";
+import { DESIGNS } from "@/components/premium/designs";
 import Opener, { OPENER_CSS } from "@/components/premium/Openers";
 import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/components/premium/Surprises";
 
@@ -18,6 +20,14 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   // With scratch-to-reveal on, the date stays hidden until guests scratch for it.
   const w = site.scratch_date ? { ...site, date_line: "", hidden_date: true } : site;
   const greeting = guestName ? `Dear ${guestName},` : "";
+  // Design: which layout each section uses (Sacred Vows when unset).
+  const design = DESIGNS[site.design] || {};
+  const HeroC = design.Hero || HeroCard;
+  const StoryC = design.Story || Story;
+  const EventsC = design.Events || Events;
+  const GalleryC = design.Gallery || Gallery;
+  const BlessingsC = design.Blessings || Blessings;
+  const Head = design.SectionHead || SectionHead;
   const t = themeOf(data.theme);
   const [opened, setOpened] = useState(false);
   // Animated openers (doors, diya…) stay on screen while they animate open.
@@ -56,11 +66,11 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative overflow-x-hidden ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      className={`relative overflow-x-hidden ps-design-${design.id || "sacred"} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS}</style>
+      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS + (design.css || "")}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
@@ -80,17 +90,17 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
       )}
 
       <main className={`relative mx-auto max-w-[640px] px-4 pb-28 pt-6 ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
-        <HeroCard w={w} />
+        <HeroC w={w} />
         {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} />}
-        <Story w={w} />
-        <Events w={w} revealAll={embedded} />
-        <Venue v={w.venue || {}} embedded={embedded} />
+        <StoryC w={w} />
+        <EventsC w={w} revealAll={embedded} />
+        <Venue v={w.venue || {}} embedded={embedded} Head={Head} />
         <Countdown w={w} title={data.title} shareLink={shareLink} />
-        <Gallery images={w.gallery || []} onOpen={setLightbox} />
+        <GalleryC images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
         {rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
         {site.blessings_wall !== false && <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />}
-        <Blessings w={w} />
+        <BlessingsC w={w} />
       </main>
 
       {lightbox && (
@@ -267,12 +277,12 @@ function Events({ w, revealAll }) {
   );
 }
 
-function Venue({ v, embedded }) {
+function Venue({ v, embedded, Head = SectionHead }) {
   if (!v.name && !v.address) return null;
   const q = encodeURIComponent(v.map_query || [v.name, v.address].filter(Boolean).join(", "));
   return (
     <section className="mt-16">
-      <SectionHead eyebrow="The venue" title={v.title || "Join Us At"} />
+      <Head eyebrow="The venue" title={v.title || "Join Us At"} />
       <div className="ps-card overflow-hidden">
         {v.photo && <img src={fileUrl(v.photo)} alt="" className="h-48 w-full object-cover" />}
         <div className="px-5 py-5">
@@ -403,8 +413,8 @@ function Ticks({ light }) {
 }
 
 function Monogram({ w, size }) {
-  const a = (w.bride || "?").trim()[0] || "?";
-  const b = (w.groom || "?").trim()[0] || "?";
+  const a = firstName(w.bride)[0] || "?";
+  const b = firstName(w.groom)[0] || "?";
   return (
     <div className="ps-script leading-none" style={{ fontSize: size * 0.5, color: "var(--gl)" }}>
       {a}
@@ -412,28 +422,6 @@ function Monogram({ w, size }) {
       {b}
     </div>
   );
-}
-
-const firstName = (n) => (n || "").trim().split(/\s+/)[0] || "";
-
-function parseWhen(s) {
-  if (!s) return null;
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function shortDate(s) {
-  const d = parseWhen(s);
-  if (!d) return "";
-  const p = (n) => String(n).padStart(2, "0");
-  return `${p(d.getDate())} · ${p(d.getMonth() + 1)} · ${d.getFullYear()}`;
-}
-
-function placeShort(w) {
-  const addr = w.venue?.address || "";
-  const parts = addr.split(",").map((x) => x.trim()).filter(Boolean);
-  // "Tirumala, Andhra Pradesh 517504" -> "TIRUMALA"; fall back to the venue name.
-  return (parts[parts.length >= 2 ? parts.length - 2 : 0] || w.venue?.name || "").replace(/\d+/g, "").trim();
 }
 
 function downloadIcs(w, title) {
