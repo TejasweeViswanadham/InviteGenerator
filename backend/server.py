@@ -22,6 +22,7 @@ import html
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -987,55 +988,63 @@ async def import_stock_photo(req: StockImportRequest, user: dict = Depends(get_c
 # 9. AI copywriter (Google Gemini, free tier)
 # --------------------------------------------------------------------------
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-# "gemini-flash-latest" always points at Google's current Flash model, so the
-# app keeps working when older model versions are retired. Override with
-# GEMINI_MODEL if needed.
-GEMINI_MODELS = [m for m in dict.fromkeys([
+# Preferred models, most reliable first. Names missing from the key's model
+# list are skipped; anything else the key offers is tried after these.
+GEMINI_PREFERRED = [m for m in dict.fromkeys([
     os.environ.get("GEMINI_MODEL", "").strip(),
-    "gemini-flash-latest",
     "gemini-2.5-flash",
+    "gemini-flash-latest",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
 ]) if m]
+_GEMINI_MAX_MODELS = 6          # models tried per request
+_GEMINI_LIST_TTL = 6 * 3600     # re-read the key's model list every 6 hours
 _GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 _GEMINI_URL = _GEMINI_BASE + "/models/{model}:generateContent"
-_gemini_discovered: Dict[str, Any] = {"model": None}
+_gemini_state: Dict[str, Any] = {"available": None, "listed_at": 0.0, "last_good": None}
 
 
-def _gemini_discover_model() -> Optional[str]:
-    """Ask Google which models this key can use and pick the best general Flash model.
-    Used when the configured model names have been retired (HTTP 404)."""
-    import re
+def _gemini_available_models() -> Optional[List[str]]:
+    """Names of text models this key can call (cached). None if the list can't be read."""
     import requests as _req
-    if _gemini_discovered["model"]:
-        return _gemini_discovered["model"]
+    now = time.time()
+    if _gemini_state["available"] is not None and now - _gemini_state["listed_at"] < _GEMINI_LIST_TTL:
+        return _gemini_state["available"]
     try:
         resp = _req.get(f"{_GEMINI_BASE}/models", headers={"x-goog-api-key": GEMINI_API_KEY},
                         params={"pageSize": 1000}, timeout=15)
         resp.raise_for_status()
-        models = resp.json().get("models", [])
+        names = [m.get("name", "").removeprefix("models/") for m in resp.json().get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
     except Exception as e:
-        logger.error("Gemini model discovery failed: %s", e)
-        return None
-    skip = ("lite", "image", "tts", "audio", "live", "embedding", "thinking", "exp", "preview", "8b")
-    candidates = []
-    for m in models:
-        name = m.get("name", "").removeprefix("models/")
-        if "generateContent" not in m.get("supportedGenerationMethods", []):
-            continue
-        if "flash" not in name or any(k in name for k in skip):
-            continue
-        version = tuple(int(x) for x in re.findall(r"\d+", name.split("flash")[0])) or (0,)
-        candidates.append((version, name))
-    if not candidates:
-        # Fall back to any Flash model, even preview ones.
-        candidates = [((0,), m.get("name", "").removeprefix("models/")) for m in models
-                      if "flash" in m.get("name", "") and "generateContent" in m.get("supportedGenerationMethods", [])]
-    logger.info("Gemini models available to this key: %s", [m.get("name") for m in models][:40])
-    if not candidates:
-        return None
-    best = sorted(candidates)[-1][1]
-    logger.info("Using discovered Gemini model: %s", best)
-    _gemini_discovered["model"] = best
-    return best
+        logger.error("Couldn't read the Gemini model list: %s", e)
+        return _gemini_state["available"]
+    logger.info("Gemini text models available to this key: %s", names)
+    _gemini_state.update(available=names, listed_at=now)
+    return names
+
+
+def _gemini_candidates() -> List[str]:
+    """Ordered models to try: the last one that worked, the preferred list, then other Flash models."""
+    available = _gemini_available_models()
+    skip = ("image", "tts", "audio", "live", "transcribe", "embedding", "omni", "banana")
+    if available is None:
+        ordered = list(GEMINI_PREFERRED)
+    else:
+        extra = [n for n in available if "flash" in n and not any(k in n for k in skip)]
+        # Full Flash models before Lite ones; among those, newest version first.
+        def rank(n):
+            ver = tuple(int(x) for x in re.findall(r"\d+", n.split("flash")[0])) or (0,)
+            return ("lite" in n, "preview" in n, tuple(-v for v in ver))
+        extra.sort(key=rank)
+        ordered = [m for m in GEMINI_PREFERRED if m in available] + extra
+    if _gemini_state["last_good"]:
+        ordered.insert(0, _gemini_state["last_good"])
+    return list(dict.fromkeys(ordered))[:_GEMINI_MAX_MODELS]
+
 
 _AI_SYSTEM = (
     "You are InviteCraft's copywriter. You write short, elegant invitation copy. "
@@ -1063,7 +1072,8 @@ class _GeminiError(Exception):
 
 
 def _gemini_generate(prompt: str) -> dict:
-    """Calls Gemini's REST API (blocking; run in a thread). Returns the parsed JSON copy."""
+    """Calls Gemini's REST API (blocking; run in a thread). Returns the parsed JSON copy.
+    Busy (429/5xx) or unknown (404) models are skipped in favour of the next candidate."""
     import requests as _req
     body = {
         "systemInstruction": {"parts": [{"text": _AI_SYSTEM}]},
@@ -1076,69 +1086,64 @@ def _gemini_generate(prompt: str) -> dict:
         },
     }
     last: Optional[_GeminiError] = None
-    models = ([_gemini_discovered["model"]] if _gemini_discovered["model"] else []) + GEMINI_MODELS
-    tried: set = set()
-    i = 0
-    while i < len(models):
-        model = models[i]
-        i += 1
-        if model in tried:
+    saw_quota = False
+    started = time.time()
+    for model in _gemini_candidates():
+        if time.time() - started > 45:
+            break  # keep the whole request under the browser's patience
+        try:
+            resp = _req.post(
+                _GEMINI_URL.format(model=model),
+                headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                json=body,
+                timeout=30,
+            )
+        except _req.RequestException as e:
+            logger.warning("Gemini %s request error: %s", model, e)
+            last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
             continue
-        tried.add(model)
-        resp = None
-        for attempt in range(2):
-            try:
-                resp = _req.post(
-                    _GEMINI_URL.format(model=model),
-                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                    json=body,
-                    timeout=40,
-                )
-            except _req.RequestException as e:
-                logger.warning("Gemini %s request error: %s", model, e)
-                resp = None
-                last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
-                continue
-            if resp.status_code != 200:
-                # Record Google's own error text so failures can be diagnosed from the logs.
-                logger.warning("Gemini %s returned HTTP %s: %s", model, resp.status_code, resp.text[:500])
-            if resp.status_code in (500, 502, 503, 504) and attempt == 0:
-                time.sleep(1.5)  # brief retry for temporary overloads
-                continue
-            break
-        if resp is None:
+        if resp.status_code != 200:
+            # Record Google's own error text so failures can be diagnosed from the logs.
+            logger.warning("Gemini %s returned HTTP %s: %s", model, resp.status_code, resp.text[:500])
+        if resp.status_code in (401, 403) or (resp.status_code == 400 and "API key" in resp.text):
+            raise _GeminiError(503, "The AI service rejected the request. Check GEMINI_API_KEY on the server.")
+        if resp.status_code == 429:
+            # Free-tier limits are per model, so another model may still have quota.
+            saw_quota = True
+            last = _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
             continue
         if resp.status_code == 404:
-            # Model name retired or unknown: try the next one, and once the
-            # configured names run out, ask Google which models exist.
             last = _GeminiError(502, f"AI model {model} isn't available (Google 404).")
-            if i == len(models):
-                found = _gemini_discover_model()
-                if found and found not in tried:
-                    models.append(found)
             continue
-        if resp.status_code == 429:
-            raise _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
-        if resp.status_code in (400, 401, 403):
-            logger.error("Gemini rejected the request (%s): %s", resp.status_code, resp.text[:300])
-            raise _GeminiError(503, "The AI service rejected the request. Check GEMINI_API_KEY on the server.")
         if resp.status_code >= 500:
-            last = _GeminiError(502, f"The AI service is having trouble (Google {resp.status_code}). Please try again.")
+            last = _GeminiError(502, f"The AI service is busy right now (Google {resp.status_code}). Please try again in a minute.")
+            continue
+        if resp.status_code != 200:
+            last = _GeminiError(502, f"The AI service returned an error (Google {resp.status_code}).")
             continue
         data = resp.json()
         cand = (data.get("candidates") or [{}])[0]
         parts = (cand.get("content") or {}).get("parts") or []
-        text = "".join(p.get("text", "") for p in parts).strip()
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
         if not text:
             reason = cand.get("finishReason") or (data.get("promptFeedback") or {}).get("blockReason")
-            raise _GeminiError(422, "The AI couldn't write copy for that request. Try rewording the context."
-                               if reason in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "OTHER")
-                               else "AI returned an empty response. Please try again.")
+            if reason in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT"):
+                raise _GeminiError(422, "The AI couldn't write copy for that request. Try rewording the context.")
+            logger.warning("Gemini %s returned no text (finishReason=%s)", model, reason)
+            last = _GeminiError(502, "AI returned an empty response. Please try again.")
+            continue
         try:
-            return json.loads(text)
+            out = json.loads(text)
         except ValueError:
             logger.error("Gemini returned non-JSON output from %s: %s", model, text[:200])
             last = _GeminiError(502, "AI returned an unexpected response. Please try again.")
+            continue
+        if _gemini_state["last_good"] != model:
+            logger.info("Gemini model in use: %s", model)
+        _gemini_state["last_good"] = model
+        return out
+    if saw_quota and (last is None or last.status != 429):
+        last = _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
     raise last or _GeminiError(502, "AI text generation failed.")
 
 
