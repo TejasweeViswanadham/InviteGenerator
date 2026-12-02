@@ -994,7 +994,47 @@ GEMINI_MODELS = [m for m in dict.fromkeys([
     "gemini-flash-latest",
     "gemini-2.5-flash",
 ]) if m]
-_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+_GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_GEMINI_URL = _GEMINI_BASE + "/models/{model}:generateContent"
+_gemini_discovered: Dict[str, Any] = {"model": None}
+
+
+def _gemini_discover_model() -> Optional[str]:
+    """Ask Google which models this key can use and pick the best general Flash model.
+    Used when the configured model names have been retired (HTTP 404)."""
+    import re
+    import requests as _req
+    if _gemini_discovered["model"]:
+        return _gemini_discovered["model"]
+    try:
+        resp = _req.get(f"{_GEMINI_BASE}/models", headers={"x-goog-api-key": GEMINI_API_KEY},
+                        params={"pageSize": 1000}, timeout=15)
+        resp.raise_for_status()
+        models = resp.json().get("models", [])
+    except Exception as e:
+        logger.error("Gemini model discovery failed: %s", e)
+        return None
+    skip = ("lite", "image", "tts", "audio", "live", "embedding", "thinking", "exp", "preview", "8b")
+    candidates = []
+    for m in models:
+        name = m.get("name", "").removeprefix("models/")
+        if "generateContent" not in m.get("supportedGenerationMethods", []):
+            continue
+        if "flash" not in name or any(k in name for k in skip):
+            continue
+        version = tuple(int(x) for x in re.findall(r"\d+", name.split("flash")[0])) or (0,)
+        candidates.append((version, name))
+    if not candidates:
+        # Fall back to any Flash model, even preview ones.
+        candidates = [((0,), m.get("name", "").removeprefix("models/")) for m in models
+                      if "flash" in m.get("name", "") and "generateContent" in m.get("supportedGenerationMethods", [])]
+    logger.info("Gemini models available to this key: %s", [m.get("name") for m in models][:40])
+    if not candidates:
+        return None
+    best = sorted(candidates)[-1][1]
+    logger.info("Using discovered Gemini model: %s", best)
+    _gemini_discovered["model"] = best
+    return best
 
 _AI_SYSTEM = (
     "You are InviteCraft's copywriter. You write short, elegant invitation copy. "
@@ -1029,13 +1069,21 @@ def _gemini_generate(prompt: str) -> dict:
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0.9,
-            "maxOutputTokens": 1024,
+            "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
             "responseSchema": _AI_TEXT_SCHEMA,
         },
     }
     last: Optional[_GeminiError] = None
-    for model in GEMINI_MODELS:
+    models = ([_gemini_discovered["model"]] if _gemini_discovered["model"] else []) + GEMINI_MODELS
+    tried: set = set()
+    i = 0
+    while i < len(models):
+        model = models[i]
+        i += 1
+        if model in tried:
+            continue
+        tried.add(model)
         try:
             resp = _req.post(
                 _GEMINI_URL.format(model=model),
@@ -1047,8 +1095,13 @@ def _gemini_generate(prompt: str) -> dict:
             last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
             continue
         if resp.status_code == 404:
-            # Model name retired or unknown: try the next one.
+            # Model name retired or unknown: try the next one, and once the
+            # configured names run out, ask Google which models exist.
             last = _GeminiError(502, f"AI model {model} isn't available.")
+            if i == len(models):
+                found = _gemini_discover_model()
+                if found and found not in tried:
+                    models.append(found)
             continue
         if resp.status_code == 429:
             raise _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
