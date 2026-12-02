@@ -740,7 +740,7 @@ export default function Editor() {
               </Button>
               {isPremium ? (
                 <Button variant="ghost" size="sm" onClick={() => setPreviewKey((k) => k + 1)} className="rounded-full">
-                  <RotateCcw className="mr-1.5 h-4 w-4" /> Replay envelope
+                  <RotateCcw className="mr-1.5 h-4 w-4" /> Replay opening
                 </Button>
               ) : (
               <DropdownMenu>

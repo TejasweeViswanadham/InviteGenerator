@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { errorMessage, uploadFile } from "@/lib/api";
 import { EFFECT_OPTIONS, fileUrl } from "@/lib/templates";
 import { ARTWORK, THEMES, newEvent } from "@/lib/premium";
+import { OPENERS } from "@/components/premium/Openers";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -237,6 +238,22 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
 
       {/* Style: theme, music, effects */}
       <TabsContent value="style" className="mt-6 space-y-5">
+        <Field label="Opening animation (what guests see first)">
+          <div className="grid grid-cols-3 gap-2" data-testid="premium-opener-picker">
+            {OPENERS.map((o) => (
+              <button
+                key={o.id}
+                onClick={() => setWebsite({ opener: o.id })}
+                className={`rounded-lg border-2 px-2 py-2.5 text-xs ${(w.opener || "envelope") === o.id ? "border-[#1A1A1A] bg-stone-50" : "border-stone-200"}`}
+                data-testid={`premium-opener-${o.id}`}
+              >
+                <div className="mb-1 text-lg">{OPENER_ICONS[o.id]}</div>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-stone-500">Use “Replay” above the preview to watch it again.</p>
+        </Field>
         <Field label="Colour theme">
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(THEMES).map(([key, t]) => (
@@ -323,3 +340,5 @@ function UploadButton({ label, onFile, onFiles, multiple = false, disabled }) {
     </label>
   );
 }
+
+const OPENER_ICONS = { envelope: "✉️", doors: "🛕", diya: "🪔", curtain: "🎭", scroll: "📜" };

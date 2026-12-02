@@ -3,6 +3,7 @@ import { CalendarPlus, MapPin, Music, Share2, Volume2, VolumeX, X } from "lucide
 import EffectsLayer from "@/components/EffectsLayer";
 import { fileUrl } from "@/lib/templates";
 import { themeOf } from "@/lib/premium";
+import Opener, { OPENER_CSS } from "@/components/premium/Openers";
 
 /**
  * "Sacred Vows" premium wedding website: sealed envelope -> hero card -> story ->
@@ -15,6 +16,11 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   const w = data.website || {};
   const t = themeOf(data.theme);
   const [opened, setOpened] = useState(false);
+  // Animated openers (doors, diya…) stay on screen while they animate open.
+  const opener = w.opener || "envelope";
+  const [introDone, setIntroDone] = useState(false);
+  // The opening screen is still showing (envelope until tapped; others until their animation ends).
+  const introShowing = opener === "envelope" ? !opened : !introDone;
   const [lightbox, setLightbox] = useState(null);
   const audioRef = useRef(null);
   const [muted, setMuted] = useState(false);
@@ -46,15 +52,27 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative overflow-x-hidden ${embedded && !opened ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      className={`relative overflow-x-hidden ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS}</style>
+      <style>{PREMIUM_CSS + OPENER_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
-      {!opened && <EnvelopeScreen w={w} pos={pos} onOpen={open} embedded={embedded} />}
+      {opener === "envelope" ? (
+        !opened && <EnvelopeScreen w={w} pos={pos} onOpen={open} embedded={embedded} />
+      ) : (
+        !introDone && (
+          <Opener
+            kind={opener}
+            w={{ ...w, date_label: shortDate(w.countdown_at), city: placeShort(w) }}
+            pos={pos}
+            onStart={open}
+            onDone={() => setIntroDone(true)}
+          />
+        )
+      )}
 
       <main className={`relative mx-auto max-w-[640px] px-4 pb-28 pt-6 ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
         <HeroCard w={w} />

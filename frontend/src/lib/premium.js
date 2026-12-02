@@ -96,6 +96,7 @@ export const PREMIUM_TEMPLATES = [
       theme: "maroon",
       effects: ["petals"],
       website: {
+        opener: "envelope",
         seal_symbol: "ॐ",
         invocation: "Shubha Vivaha Mahotsavam",
         hero_image: ART["Srinivasa Kalyanam"].url,
@@ -144,6 +145,7 @@ export const PREMIUM_TEMPLATES = [
       theme: "emerald",
       effects: ["sparkles"],
       website: {
+        opener: "doors",
         seal_symbol: "☪",
         invocation: "Bismillah ir-Rahman ir-Rahim",
         hero_image: ART["Nikah (couple)"].url,
@@ -191,6 +193,7 @@ export const PREMIUM_TEMPLATES = [
       theme: "rose",
       effects: ["petals"],
       website: {
+        opener: "diya",
         seal_symbol: "ॐ",
         invocation: "Om Namah Shivaya",
         hero_image: ART["Shiv–Parvati (couple)"].url,
