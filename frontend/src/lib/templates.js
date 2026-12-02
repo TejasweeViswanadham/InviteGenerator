@@ -5,8 +5,29 @@ export const EVENT_TYPES = [
   { id: "baby_shower", label: "Baby Shower" },
   { id: "anniversary", label: "Anniversary" },
   { id: "housewarming", label: "Housewarming" },
+  { id: "ceremony", label: "Ceremonies" },
   { id: "corporate", label: "Corporate" },
 ];
+
+// Functions within an event type: the separate invitations a family sends for
+// one wedding, and the family ceremonies grouped under "Ceremonies".
+export const OCCASIONS = {
+  wedding: [
+    { id: "wedding", label: "Wedding" },
+    { id: "engagement", label: "Engagement" },
+    { id: "haldi", label: "Haldi" },
+    { id: "mehendi", label: "Mehendi" },
+    { id: "sangeet", label: "Sangeet" },
+    { id: "reception", label: "Reception" },
+  ],
+  ceremony: [
+    { id: "naming", label: "Naming ceremony" },
+    { id: "upanayanam", label: "Upanayanam" },
+    { id: "satyanarayana", label: "Satyanarayana Pooja" },
+  ],
+};
+// A template's function (weddings without one are the wedding day itself).
+export const occasionOf = (t) => t?.occasion || t?.data?.occasion || OCCASIONS[t?.event_type]?.[0]?.id || "";
 
 // Unsplash photos used by the regional / extra templates below.
 const u = (id) => `https://images.unsplash.com/photo-${id}?w=1200&q=80`;
@@ -61,6 +82,14 @@ const BG = {
   houseGrihaPravesh: ORNATE("house-griha-pravesh"),
   houseSweetHome: ORNATE("house-sweet-home"),
   housePlants: ORNATE("house-plants"),
+  // Wedding functions and family ceremonies
+  fnEngagement: ORNATE("fn-engagement"),
+  fnHaldi: ORNATE("fn-haldi"),
+  fnSangeet: ORNATE("fn-sangeet"),
+  fnReception: ORNATE("fn-reception"),
+  cerNaming: ORNATE("cer-naming"),
+  cerUpanayanam: ORNATE("cer-upanayanam"),
+  cerSatyanarayana: ORNATE("cer-satyanarayana"),
 };
 
 // Illustrated wedding artwork supplied by the site owner (frontend/public/backgrounds/samples).
@@ -102,6 +131,10 @@ export const BACKGROUND_LIBRARY = {
     ART.vishnuLakshmi1, ART.vishnuLakshmi2, ART.nikah,
     IMG.gopuram, IMG.backwaters, BG.paperKolam, BG.paperRamSita, BG.paperShivParvati, BG.paperVishnuLakshmi,
     BG.paperNikah, BG.paperMehndi, BG.archKailash, BG.archAyodhya, BG.archKshira, BG.archNikah, BG.archMehndi,
+    BG.fnEngagement, BG.fnHaldi, BG.fnSangeet, BG.fnReception,
+  ],
+  ceremony: [
+    BG.cerNaming, BG.cerUpanayanam, BG.cerSatyanarayana, BG.paperKolam, BG.goldenIvory, BG.houseGrihaPravesh,
   ],
   birthday: [
     "https://images.unsplash.com/photo-1741969494307-55394e3e4071?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHw0fHxqb3lmdWwlMjBiaXJ0aGRheSUyMHBhcnR5JTIwZGVjb3JhdGlvbnN8ZW58MHx8fHwxNzgzNTA1NjEyfDA&ixlib=rb-4.1.0&q=85",
@@ -539,6 +572,7 @@ export const TEMPLATES = [
   {
     id: "wed-mehndi",
     event_type: "wedding",
+    occasion: "mehendi",
     style: "North Indian",
     name: "Mehndi Night",
     photo_query: "marigold decoration",
@@ -1342,6 +1376,130 @@ export const TEMPLATES = [
 
 // Default stock-photo searches per event, used when an invitation's background
 // doesn't match a template's (e.g. the user picked their own picture).
+// ---- Wedding functions and family ceremonies ----
+const fnTemplate = (id, event_type, occasion, name, photo_query, bg, data) => ({
+  id, event_type, occasion, name, photo_query, preview: bg,
+  data: {
+    background_url: bg, body_font: "'Outfit', sans-serif", overlay_opacity: 0,
+    occasion, ...data,
+  },
+});
+
+TEMPLATES.push(
+  fnTemplate("fn-engagement-roses", "wedding", "engagement", "Rose Ring Ceremony", "pink roses", BG.fnEngagement, {
+    title: "Ananya & Rohan",
+    subtitle: "Engagement ceremony",
+    hosts: "Together with their families",
+    message: "With joy in our hearts, we invite you to celebrate the engagement of our children as they exchange rings and promises.",
+    date_text: "Sunday, 10 January 2027",
+    time_text: "6:30 PM · Dinner to follow",
+    venue: "The Park Hotel · Somajiguda, Hyderabad",
+    rsvp: "RSVP · +91 90000 00000",
+    accent_color: "#C9506F",
+    text_color: "#5A2A35",
+    heading_font: "'Great Vibes', cursive",
+    text_offset: 6,
+    envelope_style: "heart",
+    effects: ["petals"],
+  }),
+  fnTemplate("fn-haldi-marigold", "wedding", "haldi", "Marigold Haldi", "marigold flowers", BG.fnHaldi, {
+    title: "Haldi Ceremony",
+    subtitle: "Priya & Arjun",
+    hosts: "Come drenched in yellow",
+    message: "Turmeric, marigolds and lots of laughter! Join us as we bless the bride and groom before the big day.",
+    date_text: "Friday, 12 February 2027",
+    time_text: "10:00 AM · Lunch to follow",
+    venue: "Sharma Residence · Banjara Hills, Hyderabad",
+    rsvp: "Dress code: shades of yellow",
+    accent_color: "#C2661A",
+    text_color: "#5A3410",
+    heading_font: "'Playfair Display', serif",
+    text_offset: 4,
+    envelope_style: "indian",
+    effects: ["flowers"],
+  }),
+  fnTemplate("fn-sangeet-night", "wedding", "sangeet", "Sangeet Night", "dhol music", BG.fnSangeet, {
+    title: "Sangeet Night",
+    subtitle: "Ishita & Kabir",
+    hosts: "Let the music begin",
+    message: "An evening of dance, dholki and dazzling performances. Bring your best moves and your brightest smile!",
+    date_text: "Saturday, 13 February 2027",
+    time_text: "7:30 PM onwards",
+    venue: "The Grand Ballroom · ITC Kakatiya, Hyderabad",
+    rsvp: "RSVP · +91 90000 00000",
+    accent_color: "#F2C14E",
+    text_color: "#FBEFF7",
+    heading_font: "'Playfair Display', serif",
+    text_offset: 6,
+    envelope_style: "indian",
+    effects: ["sparkles"],
+  }),
+  fnTemplate("fn-reception-gold", "wedding", "reception", "Golden Reception", "chandelier", BG.fnReception, {
+    title: "Meera & Arvind",
+    subtitle: "Wedding reception",
+    hosts: "Please join us to celebrate",
+    message: "The newlyweds request the pleasure of your company for an evening of dinner, music and celebration.",
+    date_text: "Monday, 15 February 2027",
+    time_text: "7:00 PM · Dinner and music",
+    venue: "Taj Falaknuma Palace · Hyderabad",
+    rsvp: "RSVP · +91 90000 00000",
+    accent_color: "#D4B26A",
+    text_color: "#F5EBD7",
+    heading_font: "'Cormorant Garamond', serif",
+    text_offset: 8,
+    envelope_style: "classic",
+    effects: ["sparkles"],
+  }),
+  fnTemplate("cer-naming-moon", "ceremony", "naming", "Little Star Naming", "baby nursery", BG.cerNaming, {
+    title: "Naming Ceremony",
+    subtitle: "Our little one gets a name",
+    hosts: "With the blessings of our elders",
+    message: "Please join us as we celebrate our baby's naming ceremony and shower our little one with your love and blessings.",
+    date_text: "Sunday, 7 March 2027",
+    time_text: "11:00 AM · Lunch to follow",
+    venue: "Sri Krishna Function Hall · Vijayawada",
+    rsvp: "Rao family · +91 90000 00000",
+    accent_color: "#5FA98E",
+    text_color: "#3E4A47",
+    heading_font: "'Playfair Display', serif",
+    text_offset: 10,
+    envelope_style: "ribbon",
+    effects: ["sparkles"],
+  }),
+  fnTemplate("cer-upanayanam-homam", "ceremony", "upanayanam", "Sacred Thread", "homam fire", BG.cerUpanayanam, {
+    title: "Upanayanam",
+    subtitle: "Sacred thread ceremony of Chi. Aditya",
+    hosts: "With the grace of the Almighty",
+    message: "We joyfully invite you and your family to the Upanayanam of our son. Your presence and blessings will make the day complete.",
+    date_text: "Thursday, 22 April 2027",
+    time_text: "Muhurtham 8:15 AM · Lunch to follow",
+    venue: "Sri Rama Kalyana Mandapam · Mylapore, Chennai",
+    rsvp: "Iyer family · +91 90000 00000",
+    accent_color: "#B5502B",
+    text_color: "#4A2A16",
+    heading_font: "'Playfair Display', serif",
+    text_offset: 6,
+    envelope_style: "indian",
+    effects: ["flowers"],
+  }),
+  fnTemplate("cer-satyanarayana-vratam", "ceremony", "satyanarayana", "Satyanarayana Vratam", "kalash pooja", BG.cerSatyanarayana, {
+    title: "Satyanarayana Pooja",
+    subtitle: "Sri Satyanarayana Swamy Vratam",
+    hosts: "With the blessings of Lord Satyanarayana",
+    message: "We are performing Sri Satyanarayana Swamy Vratam at our home. Please join us with your family for the pooja and prasadam.",
+    date_text: "Sunday, 18 April 2027",
+    time_text: "Pooja at 10:00 AM · Prasadam to follow",
+    venue: "Flat 302, Sai Residency · Kukatpally, Hyderabad",
+    rsvp: "Murthy family · +91 90000 00000",
+    accent_color: "#B5502B",
+    text_color: "#4A2A16",
+    heading_font: "'Playfair Display', serif",
+    text_offset: 4,
+    envelope_style: "indian",
+    effects: ["flowers"],
+  })
+);
+
 // ---- Regional-language templates ----
 // Each reuses an existing template's artwork and colours with native wording
 // and fonts. `language` drives the Templates page filter and AI wording.
@@ -1459,12 +1617,140 @@ TEMPLATES.push(
   })
 );
 
+// Regional versions of the wedding functions and ceremonies.
+TEMPLATES.push(
+  // Hindi
+  regional("fn-engagement-roses", "hi-fn-engagement", "hi", "सगाई", {
+    title: "अनन्या संग रोहन", subtitle: "सगाई समारोह", hosts: "दोनों परिवारों की ओर से",
+    message: "खुशी के इस अवसर पर हमारे बच्चों की सगाई में आप सपरिवार सादर आमंत्रित हैं। कृपया पधारकर उन्हें अपना आशीर्वाद दें।",
+    date_text: "रविवार, 10 जनवरी 2027", time_text: "शाम 6:30 बजे · रात्रि भोज",
+    venue: "द पार्क होटल · हैदराबाद", rsvp: "संपर्क · +91 90000 00000",
+  }),
+  regional("fn-haldi-marigold", "hi-fn-haldi", "hi", "हल्दी", {
+    title: "हल्दी की रस्म", subtitle: "प्रिया संग अर्जुन", hosts: "पीले रंग में रंग जाइए",
+    message: "हल्दी, गेंदे के फूल और ढेर सारी हँसी! शादी से पहले दूल्हा-दुल्हन को आशीर्वाद देने ज़रूर आइए।",
+    date_text: "शुक्रवार, 12 फ़रवरी 2027", time_text: "सुबह 10:00 बजे · दोपहर का भोजन",
+    venue: "शर्मा निवास · बंजारा हिल्स, हैदराबाद", rsvp: "ड्रेस कोड: पीला रंग",
+  }),
+  regional("wed-mehndi", "hi-fn-mehendi", "hi", "मेहंदी", {
+    title: "मेहंदी की रस्म", subtitle: "इशिता संग कबीर", hosts: "",
+    message: "मेहंदी, ढोलक और गीतों से भरी एक रंगीन शाम! शादी से पहले की इस खुशी में शामिल होने ज़रूर आइए।",
+    date_text: "गुरुवार, 25 नवंबर 2027", time_text: "शाम 6:00 बजे से",
+    venue: "द लॉन्स, ताज पैलेस · नई दिल्ली", rsvp: "संपर्क · +91 90000 00000",
+  }),
+  regional("fn-sangeet-night", "hi-fn-sangeet", "hi", "संगीत संध्या", {
+    title: "संगीत संध्या", subtitle: "इशिता संग कबीर", hosts: "आइए, साथ झूमें",
+    message: "नाच, गाना, ढोलक और शानदार प्रस्तुतियों से भरी एक यादगार शाम। अपने सबसे अच्छे ठुमके साथ लाइए!",
+    date_text: "शनिवार, 13 फ़रवरी 2027", time_text: "शाम 7:30 बजे से",
+    venue: "द ग्रैंड बॉलरूम · हैदराबाद", rsvp: "संपर्क · +91 90000 00000",
+  }),
+  regional("fn-reception-gold", "hi-fn-reception", "hi", "स्वागत समारोह", {
+    title: "मीरा संग अरविंद", subtitle: "विवाह स्वागत समारोह", hosts: "आप सादर आमंत्रित हैं",
+    message: "नवविवाहित जोड़े के स्वागत समारोह में रात्रि भोज और संगीत की इस शाम में आपकी उपस्थिति प्रार्थनीय है।",
+    date_text: "सोमवार, 15 फ़रवरी 2027", time_text: "शाम 7:00 बजे · रात्रि भोज",
+    venue: "ताज फ़लकनुमा पैलेस · हैदराबाद", rsvp: "संपर्क · +91 90000 00000",
+  }),
+  regional("cer-naming-moon", "hi-cer-naming", "hi", "नामकरण संस्कार", {
+    title: "नामकरण संस्कार", subtitle: "हमारे नन्हे-मुन्ने का नामकरण", hosts: "बड़ों के आशीर्वाद से",
+    message: "हमारे शिशु के नामकरण संस्कार के शुभ अवसर पर आप सपरिवार सादर आमंत्रित हैं। कृपया पधारकर नन्हे-मुन्ने को अपना आशीर्वाद दें।",
+    date_text: "रविवार, 7 मार्च 2027", time_text: "सुबह 11:00 बजे · दोपहर का भोजन",
+    venue: "श्री कृष्ण सभागार · वाराणसी", rsvp: "विनीत: मिश्रा परिवार · +91 90000 00000",
+  }),
+  regional("cer-upanayanam-homam", "hi-cer-upanayanam", "hi", "यज्ञोपवीत संस्कार", {
+    title: "यज्ञोपवीत संस्कार", subtitle: "चि. आदित्य का जनेऊ संस्कार", hosts: "॥ श्री गणेशाय नमः ॥",
+    message: "हमारे पुत्र चि. आदित्य के यज्ञोपवीत संस्कार के शुभ अवसर पर आप सपरिवार सादर आमंत्रित हैं। आपकी उपस्थिति और आशीर्वाद हमारे लिए अमूल्य हैं।",
+    date_text: "गुरुवार, 22 अप्रैल 2027", time_text: "शुभ मुहूर्त: प्रातः 8:15 बजे · भोजन",
+    venue: "श्री राम मंदिर प्रांगण · प्रयागराज", rsvp: "विनीत: पांडेय परिवार · +91 90000 00000",
+  }),
+  regional("cer-satyanarayana-vratam", "hi-cer-satyanarayana", "hi", "सत्यनारायण कथा", {
+    title: "श्री सत्यनारायण कथा", subtitle: "पूजा एवं कथा", hosts: "॥ ॐ नमो भगवते वासुदेवाय ॥",
+    message: "हमारे निवास पर श्री सत्यनारायण भगवान की कथा एवं पूजा का आयोजन किया गया है। आप सपरिवार पधारकर कथा श्रवण करें और प्रसाद ग्रहण करें।",
+    date_text: "रविवार, 18 अप्रैल 2027", time_text: "पूजा: प्रातः 10:00 बजे · प्रसाद वितरण",
+    venue: "बी-12, शास्त्री नगर · जयपुर", rsvp: "विनीत: अग्रवाल परिवार · +91 90000 00000",
+  }),
+  // Telugu
+  regional("fn-engagement-roses", "te-fn-engagement", "te", "నిశ్చితార్థం", {
+    title: "అనన్య & రోహన్", subtitle: "నిశ్చితార్థ మహోత్సవం", hosts: "ఇరు కుటుంబాల తరఫున",
+    message: "మా పిల్లల నిశ్చితార్థ శుభ సందర్భంగా మీరు సకుటుంబంగా విచ్చేసి, వారిని ఆశీర్వదించవలసిందిగా కోరుతున్నాము.",
+    date_text: "ఆదివారం, 10 జనవరి 2027", time_text: "సాయంత్రం 6:30 గంటలకు · తదుపరి విందు",
+    venue: "ది పార్క్ హోటల్ · హైదరాబాద్", rsvp: "సంప్రదించండి · +91 90000 00000",
+  }),
+  regional("fn-haldi-marigold", "te-fn-pellikuthuru", "te", "పెళ్ళికూతురు వేడుక", {
+    title: "పెళ్ళికూతురు వేడుక", subtitle: "చి.ల.సౌ. ప్రియ", hosts: "పసుపు కుంకుమలతో",
+    message: "మంగళ స్నానం, పసుపు, పూలు మరియు సందడితో మా అమ్మాయి పెళ్ళికూతురు వేడుకకు మీరు తప్పకుండా రావాలి.",
+    date_text: "శుక్రవారం, 12 ఫిబ్రవరి 2027", time_text: "ఉదయం 10:00 గంటలకు · తదుపరి భోజనం",
+    venue: "శర్మ నివాసం · బంజారా హిల్స్, హైదరాబాద్", rsvp: "పసుపు రంగు దుస్తుల్లో రండి",
+  }),
+  regional("fn-reception-gold", "te-fn-reception", "te", "వివాహ విందు", {
+    title: "మీరా & అరవింద్", subtitle: "వివాహ విందు", hosts: "మీకు సాదర ఆహ్వానం",
+    message: "నూతన వధూవరుల వివాహ విందుకు మీరు సకుటుంబంగా విచ్చేసి, వారిని ఆశీర్వదించవలసిందిగా కోరుతున్నాము.",
+    date_text: "సోమవారం, 15 ఫిబ్రవరి 2027", time_text: "రాత్రి 7:00 గంటలకు · విందు",
+    venue: "తాజ్ ఫలక్‌నుమా ప్యాలెస్ · హైదరాబాద్", rsvp: "సంప్రదించండి · +91 90000 00000",
+  }),
+  regional("cer-naming-moon", "te-cer-naming", "te", "నామకరణ మహోత్సవం", {
+    title: "నామకరణ మహోత్సవం", subtitle: "బారసాల", hosts: "పెద్దల ఆశీస్సులతో",
+    message: "మా చిన్నారి నామకరణ మహోత్సవానికి మీరు సకుటుంబంగా విచ్చేసి, మా బిడ్డను ఆశీర్వదించవలసిందిగా కోరుతున్నాము.",
+    date_text: "ఆదివారం, 7 మార్చి 2027", time_text: "ఉదయం 11:00 గంటలకు · తదుపరి భోజనం",
+    venue: "శ్రీ కృష్ణ ఫంక్షన్ హాల్ · విజయవాడ", rsvp: "రావు కుటుంబం · +91 90000 00000",
+  }),
+  regional("cer-upanayanam-homam", "te-cer-upanayanam", "te", "ఉపనయన మహోత్సవం", {
+    title: "ఉపనయన మహోత్సవం", subtitle: "చి. ఆదిత్య ఒడుగు", hosts: "శ్రీ గాయత్రీ దేవి కృపతో",
+    message: "మా కుమారుడు చి. ఆదిత్య ఉపనయన మహోత్సవానికి మీరు సకుటుంబ సపరివార సమేతంగా విచ్చేసి, వటువును ఆశీర్వదించవలసిందిగా ప్రార్థన.",
+    date_text: "గురువారం, 22 ఏప్రిల్ 2027", time_text: "సుముహూర్తం: ఉదయం 8:15 గంటలకు",
+    venue: "శ్రీ రామ కళ్యాణ మండపం · గుంటూరు", rsvp: "శాస్త్రి కుటుంబం · +91 90000 00000",
+  }),
+  regional("cer-satyanarayana-vratam", "te-cer-satyanarayana", "te", "సత్యనారాయణ వ్రతం", {
+    title: "సత్యనారాయణ వ్రతం", subtitle: "శ్రీ సత్యనారాయణ స్వామి వ్రతం", hosts: "శ్రీ సత్యనారాయణ స్వామి కృపతో",
+    message: "మా గృహమందు శ్రీ సత్యనారాయణ స్వామి వ్రతం జరుపుకొనుచున్నాము. మీరు సకుటుంబంగా విచ్చేసి, తీర్థ ప్రసాదములు స్వీకరించవలసిందిగా కోరుతున్నాము.",
+    date_text: "ఆదివారం, 18 ఏప్రిల్ 2027", time_text: "ఉదయం 10:00 గంటలకు",
+    venue: "ఫ్లాట్ 302, సాయి రెసిడెన్సీ · కూకట్‌పల్లి, హైదరాబాద్", rsvp: "మూర్తి కుటుంబం · +91 90000 00000",
+  }),
+  // Tamil
+  regional("fn-engagement-roses", "ta-fn-engagement", "ta", "நிச்சயதார்த்தம்", {
+    title: "அனன்யா & ரோஹன்", subtitle: "நிச்சயதார்த்த விழா", hosts: "இரு குடும்பத்தினர் சார்பாக",
+    message: "எங்கள் பிள்ளைகளின் நிச்சயதார்த்த விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து வாழ்த்துமாறு அன்புடன் அழைக்கிறோம்.",
+    date_text: "ஞாயிற்றுக்கிழமை, 10 ஜனவரி 2027", time_text: "மாலை 6:30 மணி · இரவு விருந்து",
+    venue: "தி பார்க் ஹோட்டல் · சென்னை", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("fn-haldi-marigold", "ta-fn-nalangu", "ta", "நலங்கு விழா", {
+    title: "நலங்கு விழா", subtitle: "பிரியா & அர்ஜுன்", hosts: "மஞ்சள் நிறத்தில் வாருங்கள்",
+    message: "மஞ்சள், சந்தனம், பூக்கள் மற்றும் மகிழ்ச்சியுடன் மணமக்களுக்கு நலங்கு வைத்து வாழ்த்த வாருங்கள்.",
+    date_text: "வெள்ளிக்கிழமை, 12 பிப்ரவரி 2027", time_text: "காலை 10:00 மணி · மதிய விருந்து",
+    venue: "சர்மா இல்லம் · அண்ணா நகர், சென்னை", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("fn-reception-gold", "ta-fn-reception", "ta", "திருமண வரவேற்பு", {
+    title: "மீரா & அரவிந்த்", subtitle: "திருமண வரவேற்பு", hosts: "அன்புடன் அழைக்கிறோம்",
+    message: "புதுமணத் தம்பதியரின் திருமண வரவேற்பு விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து வாழ்த்துமாறு கேட்டுக்கொள்கிறோம்.",
+    date_text: "திங்கட்கிழமை, 15 பிப்ரவரி 2027", time_text: "மாலை 7:00 மணி · இரவு விருந்து",
+    venue: "ஐடிசி கிராண்ட் சோழா · சென்னை", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("cer-naming-moon", "ta-cer-naming", "ta", "பெயர் சூட்டு விழா", {
+    title: "பெயர் சூட்டு விழா", subtitle: "எங்கள் செல்லக் குழந்தைக்கு", hosts: "பெரியோர்களின் ஆசியுடன்",
+    message: "எங்கள் குழந்தையின் பெயர் சூட்டு விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து குழந்தையை ஆசீர்வதிக்குமாறு அன்புடன் அழைக்கிறோம்.",
+    date_text: "ஞாயிற்றுக்கிழமை, 7 மார்ச் 2027", time_text: "காலை 11:00 மணி · மதிய விருந்து",
+    venue: "ஸ்ரீ கிருஷ்ணா மண்டபம் · மதுரை", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("cer-upanayanam-homam", "ta-cer-upanayanam", "ta", "பூணூல் கல்யாணம்", {
+    title: "உபநயனம்", subtitle: "சி. ஆதித்யாவின் பூணூல் கல்யாணம்", hosts: "இறைவன் அருளால்",
+    message: "எங்கள் மகன் சி. ஆதித்யாவின் உபநயன விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து ஆசீர்வதிக்குமாறு அன்புடன் அழைக்கிறோம்.",
+    date_text: "வியாழக்கிழமை, 22 ஏப்ரல் 2027", time_text: "முகூர்த்தம்: காலை 8:15 மணி",
+    venue: "ஸ்ரீ ராம கல்யாண மண்டபம் · மயிலாப்பூர், சென்னை", rsvp: "ஐயர் குடும்பம் · +91 90000 00000",
+  }),
+  regional("cer-satyanarayana-vratam", "ta-cer-satyanarayana", "ta", "சத்யநாராயண பூஜை", {
+    title: "சத்யநாராயண பூஜை", subtitle: "ஸ்ரீ சத்யநாராயண விரதம்", hosts: "இறைவன் அருளால்",
+    message: "எங்கள் இல்லத்தில் ஸ்ரீ சத்யநாராயண பூஜை நடைபெற உள்ளது. தாங்கள் குடும்பத்துடன் வருகை தந்து பிரசாதம் பெற்றுச் செல்லுமாறு அன்புடன் அழைக்கிறோம்.",
+    date_text: "ஞாயிற்றுக்கிழமை, 18 ஏப்ரல் 2027", time_text: "காலை 10:00 மணி · பிரசாதம்",
+    venue: "12, காந்தி நகர் · கோயம்புத்தூர்", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  })
+);
+
 export const EVENT_PHOTO_QUERIES = {
   wedding: "wedding flowers decoration",
   birthday: "birthday party",
   baby_shower: "baby shower",
   anniversary: "anniversary celebration",
   housewarming: "diya lamps",
+  ceremony: "pooja decoration",
   corporate: "business event",
 };
 
@@ -1478,6 +1764,10 @@ export const EVENT_PHOTO_SUGGESTIONS = {
     { q: "watercolor flowers", kind: "illustration" }, { q: "gold mandala", kind: "illustration" },
     { q: "floral frame", kind: "illustration" },
   ],
+  ceremony: [
+    { q: "diya lamps" }, { q: "marigold garland" }, { q: "kalash" }, { q: "banana leaves" },
+    { q: "rangoli" }, { q: "lotus" }, { q: "mandala", kind: "illustration" }, { q: "baby cradle", kind: "illustration" },
+  ],
   housewarming: [
     { q: "diya lamps" }, { q: "marigold flowers" }, { q: "rangoli" }, { q: "brass lamp" },
     { q: "house plants" }, { q: "cozy living room" },
@@ -1486,7 +1776,7 @@ export const EVENT_PHOTO_SUGGESTIONS = {
 };
 
 // Events where results are limited to Pixabay's Editor's Choice (with fallback).
-export const CURATED_PHOTO_EVENTS = ["wedding", "housewarming"];
+export const CURATED_PHOTO_EVENTS = ["wedding", "housewarming", "ceremony"];
 
 // Theme for the editor's stock-photo search: the template this invitation came from
 // (matched by its background), else the event's default.

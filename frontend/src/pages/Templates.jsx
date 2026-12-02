@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Nav from "@/components/Nav";
 import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
-import { TEMPLATES, EVENT_TYPES, LANGUAGES, hasIndicScript, withIndicFallback } from "@/lib/templates";
+import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,32 +37,39 @@ export default function Templates() {
     const l = params.get("lang");
     return LANGUAGES.some((x) => x.id === l) ? l : "all";
   });
+  // Function filter on tabs that have them (Wedding: haldi, sangeet…; Ceremonies).
+  const [occasion, setOccasion] = useState(() => params.get("occasion") || "all");
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(null);
+  const occasions = OCCASIONS[tab] || [];
 
   const byTab = useMemo(() => {
     if (tab === "premium") return PREMIUM_TEMPLATES;
     if (tab === "all") return ALL_MIXED;
     return TEMPLATES.filter((t) => t.event_type === tab);
   }, [tab]);
+  const matchesOccasion = (t) => occasion === "all" || !occasions.length || occasionOf(t) === occasion;
   // Style chips (South Indian, Shiv–Parvati, Nikah…) only on the Wedding tab.
   const styles = useMemo(
-    () => (tab === "wedding" ? [...new Set(byTab.map((t) => t.style).filter(Boolean))] : []),
-    [tab, byTab]
+    () => (tab === "wedding" ? [...new Set(byTab.filter(matchesOccasion).map((t) => t.style).filter(Boolean))] : []),
+    [tab, byTab, occasion] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return byTab.filter((t) => {
       if (style && t.style !== style) return false;
+      if (!matchesOccasion(t)) return false;
       if (lang !== "all" && (t.language || "en") !== lang) return false;
       if (!q) return true;
       const label = EVENT_TYPES.find((e) => e.id === t.event_type)?.label || "";
-      return [t.name, t.style, label, t.data.title, t.data.subtitle].some((v) => (v || "").toLowerCase().includes(q));
+      const fn = OCCASIONS[t.event_type]?.find((o) => o.id === occasionOf(t))?.label || "";
+      return [t.name, t.style, label, fn, t.data.title, t.data.subtitle].some((v) => (v || "").toLowerCase().includes(q));
     });
-  }, [byTab, style, query, lang]);
+  }, [byTab, style, query, lang, occasion]); // eslint-disable-line react-hooks/exhaustive-deps
   const chooseTab = (id) => {
     setTab(id);
     setStyle("");
+    setOccasion("all");
   };
 
   // Visitors without an account design a browser draft; it moves to their
@@ -73,7 +80,7 @@ export default function Templates() {
   };
 
   const startFrom = async (tpl) => {
-    const payload = { ...tpl.data, event_type: tpl.event_type };
+    const payload = { ...tpl.data, event_type: tpl.event_type, occasion: occasionOf(tpl) };
     if (!isSignedIn()) return openDraft(payload);
     setCreating(tpl.id);
     try {
@@ -91,6 +98,7 @@ export default function Templates() {
     const payload = {
       title: "Untitled Invitation",
       event_type: type || "wedding",
+      occasion: (occasion !== "all" && occasion) || OCCASIONS[type || "wedding"]?.[0]?.id || "",
       subtitle: "",
       hosts: "You are invited",
       date_text: "Saturday, 12 June 2027",
@@ -158,6 +166,25 @@ export default function Templates() {
           ))}
         </div>
 
+        {/* Function (wedding functions, ceremonies) */}
+        {occasions.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="template-occasions">
+            <span className="mr-1 text-xs text-stone-500">Function</span>
+            {[{ id: "all", label: "All" }, ...occasions].map((o) => (
+              <button
+                key={o.id}
+                onClick={() => { setOccasion(o.id); setStyle(""); }}
+                className={`rounded-full border px-3.5 py-1.5 text-sm smooth ${
+                  occasion === o.id ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
+                }`}
+                data-testid={`template-occasion-${o.id}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Language */}
         <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="template-languages">
           <span className="mr-1 text-xs text-stone-500">Language</span>
@@ -211,7 +238,7 @@ export default function Templates() {
 
         {filtered.length === 0 && (
           <div className="mt-12 rounded-2xl border border-dashed border-stone-300 p-10 text-center text-sm text-stone-600">
-            No templates match. <button className="underline hover:text-[#D97757]" onClick={() => { setQuery(""); setStyle(""); setLang("all"); }}>Clear filters</button> or{" "}
+            No templates match. <button className="underline hover:text-[#D97757]" onClick={() => { setQuery(""); setStyle(""); setLang("all"); setOccasion("all"); }}>Clear filters</button> or{" "}
             <button className="underline hover:text-[#D97757]" onClick={() => startBlank(tab === "all" || tab === "premium" ? "wedding" : tab)}>start blank</button>.
           </div>
         )}
@@ -273,6 +300,8 @@ export default function Templates() {
                 <div>
                   <div className="chip-label">
                     {EVENT_TYPES.find((e) => e.id === tpl.event_type)?.label}
+                    {OCCASIONS[tpl.event_type] && occasionOf(tpl) !== "wedding"
+                      ? ` · ${OCCASIONS[tpl.event_type].find((o) => o.id === occasionOf(tpl))?.label}` : ""}
                     {tpl.style ? ` · ${tpl.style}` : ""}
                     {tpl.language && tpl.language !== "en" && (
                       <span style={{ letterSpacing: "normal", textTransform: "none" }}>

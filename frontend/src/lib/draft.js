@@ -36,6 +36,8 @@ const DEFAULTS = {
   layout: "card",
   theme: "",
   website: {},
+  language: "en",
+  occasion: "",
 };
 
 const SERVER_FIELDS = ["id", "user_id", "share_id", "created_at", "updated_at", "preview_image", "preview_version"];

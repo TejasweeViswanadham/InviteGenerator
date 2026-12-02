@@ -25,7 +25,7 @@ import EffectsLayer from "@/components/EffectsLayer";
 import PremiumSite from "@/components/premium/PremiumSite";
 import PremiumPanel from "@/components/premium/PremiumPanel";
 import {
-  BACKGROUND_LIBRARY, FONT_OPTIONS, COLOR_SWATCHES, EVENT_TYPES, LANGUAGES,
+  BACKGROUND_LIBRARY, FONT_OPTIONS, COLOR_SWATCHES, EVENT_TYPES, LANGUAGES, OCCASIONS,
   ENVELOPE_STYLES, EFFECT_OPTIONS, MUSIC_PRESETS as FALLBACK_PRESETS, EVENT_PHOTO_QUERIES, EVENT_PHOTO_SUGGESTIONS, CURATED_PHOTO_EVENTS, photoQueryFor,
   fileUrl, shareUrl, previewLinkUrl,
 } from "@/lib/templates";
@@ -264,7 +264,7 @@ export default function Editor() {
     setAiText((p) => ({ ...p, loading: true }));
     try {
       const { data: out } = await api.post("/ai/generate-text", {
-        event_type: data.event_type, vibe: aiText.vibe, details: aiText.details, language: data.language || "en",
+        event_type: data.event_type, occasion: data.occasion || "", vibe: aiText.vibe, details: aiText.details, language: data.language || "en",
       });
       const patch = {};
       if (out.title) patch.title = out.title;
@@ -411,13 +411,26 @@ export default function Editor() {
             <TabsContent value="content" className="mt-6 space-y-4">
               <TabHint>Type below and the card updates as you go. Leave a line empty to hide it.</TabHint>
               <Field label="Event type">
-                <Select value={data.event_type} onValueChange={(v) => set({ event_type: v })}>
+                <Select value={data.event_type} onValueChange={(v) => set({ event_type: v, occasion: OCCASIONS[v]?.[0]?.id || "" })}>
                   <SelectTrigger data-testid="input-event-type"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {EVENT_TYPES.map((e) => <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
+              {OCCASIONS[data.event_type] && (
+                <Field label="Function">
+                  <Select
+                    value={data.occasion || OCCASIONS[data.event_type][0].id}
+                    onValueChange={(v) => set({ occasion: v })}
+                  >
+                    <SelectTrigger data-testid="input-occasion"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {OCCASIONS[data.event_type].map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
               <Field label="Language">
                 <Select value={data.language || "en"} onValueChange={setLanguage}>
                   <SelectTrigger data-testid="input-language"><SelectValue /></SelectTrigger>

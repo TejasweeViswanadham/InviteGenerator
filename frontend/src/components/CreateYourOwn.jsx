@@ -7,6 +7,7 @@ const OCCASION = {
   anniversary: "anniversary",
   baby_shower: "baby shower",
   housewarming: "housewarming",
+  ceremony: "family ceremony",
   corporate: "event",
 };
 

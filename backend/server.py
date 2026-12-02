@@ -155,6 +155,7 @@ class InvitationBase(BaseModel):
     theme: str = ""  # maroon | emerald | rose
     website: Dict[str, Any] = {}
     language: str = "en"  # en | te | hi | ta — fonts and AI wording follow it
+    occasion: str = ""  # wedding function or ceremony, e.g. haldi, sangeet, naming
 
 
 class InvitationCreate(InvitationBase):
@@ -192,6 +193,7 @@ class InvitationUpdate(BaseModel):
     theme: Optional[str] = None
     website: Optional[Dict[str, Any]] = None
     language: Optional[str] = None
+    occasion: Optional[str] = None
 
 
 class Invitation(InvitationBase):
@@ -211,6 +213,7 @@ class AITextRequest(BaseModel):
     vibe: str = "elegant"
     details: str = Field(default="", max_length=1000)
     language: str = "en"
+    occasion: str = ""
 
 
 class GuestIn(BaseModel):
@@ -1191,6 +1194,17 @@ def _gemini_generate(prompt: str) -> dict:
     raise last or _GeminiError(502, "AI text generation failed.")
 
 
+_AI_OCCASIONS = {
+    "engagement": "engagement (ring ceremony) before a wedding",
+    "haldi": "haldi ceremony before a wedding (turmeric blessing, playful and festive)",
+    "mehendi": "mehendi (henna) celebration before a wedding",
+    "sangeet": "sangeet night before a wedding (music and dance)",
+    "reception": "wedding reception after the marriage",
+    "naming": "baby naming ceremony (namakaranam / naamkaran)",
+    "upanayanam": "upanayanam (sacred thread ceremony) of a boy",
+    "satyanarayana": "Sri Satyanarayana Swamy pooja / vratam at home",
+}
+
 _AI_LANGUAGES = {
     "te": "Telugu (తెలుగు script)",
     "hi": "Hindi (Devanagari script)",
@@ -1202,8 +1216,9 @@ _AI_LANGUAGES = {
 async def ai_generate_text(req: AITextRequest, user: dict = Depends(get_current_user)):
     if not GEMINI_API_KEY:
         raise HTTPException(status_code=503, detail="AI copywriter isn't configured yet (missing GEMINI_API_KEY).")
+    event = _AI_OCCASIONS.get(req.occasion) or f"{req.event_type.replace('_', ' ')} event"
     prompt = (
-        f"Write invitation copy for a {req.event_type.replace('_', ' ')} event.\n"
+        f"Write invitation copy for a {event}.\n"
         f"Vibe: {req.vibe}.\n"
         f"Additional context: {req.details.strip() or 'none'}."
     )
