@@ -988,23 +988,35 @@ async def import_stock_photo(req: StockImportRequest, user: dict = Depends(get_c
 # 9. AI copywriter (Google Gemini, free tier)
 # --------------------------------------------------------------------------
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-# Preferred models, most reliable first. Names missing from the key's model
-# list are skipped; anything else the key offers is tried after these.
+# Preferred models, fastest/most available first. Short invitation copy
+# doesn't need the big "thinking" models, so Lite models lead. Names missing
+# from the key's model list are skipped; other Flash models are tried after.
 GEMINI_PREFERRED = [m for m in dict.fromkeys([
     os.environ.get("GEMINI_MODEL", "").strip(),
-    "gemini-2.5-flash",
-    "gemini-flash-latest",
-    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
     "gemini-3-flash-preview",
-    "gemini-2.5-flash-lite",
-    "gemini-flash-lite-latest",
     "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
 ]) if m]
-_GEMINI_MAX_MODELS = 6          # models tried per request
+_GEMINI_MAX_MODELS = 5          # models tried per request
+_GEMINI_TIMEOUT = 15            # seconds per model call
+_GEMINI_BUDGET = 38             # seconds for the whole request
+_GEMINI_BUSY_COOLDOWN = 120     # skip a model this long after a 503/429/timeout
 _GEMINI_LIST_TTL = 6 * 3600     # re-read the key's model list every 6 hours
 _GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 _GEMINI_URL = _GEMINI_BASE + "/models/{model}:generateContent"
-_gemini_state: Dict[str, Any] = {"available": None, "listed_at": 0.0, "last_good": None}
+_gemini_state: Dict[str, Any] = {
+    "available": None, "listed_at": 0.0, "last_good": None,
+    "retired": set(),      # models Google says are gone for this key (404)
+    "busy_until": {},      # model -> time before which we skip it
+    "no_thinking_cfg": set(),  # models that reject thinkingConfig
+}
+
+
+def _gemini_mark_busy(model: str) -> None:
+    _gemini_state["busy_until"][model] = time.time() + _GEMINI_BUSY_COOLDOWN
 
 
 def _gemini_available_models() -> Optional[List[str]]:
@@ -1043,7 +1055,12 @@ def _gemini_candidates() -> List[str]:
         ordered = [m for m in GEMINI_PREFERRED if m in available] + extra
     if _gemini_state["last_good"]:
         ordered.insert(0, _gemini_state["last_good"])
-    return list(dict.fromkeys(ordered))[:_GEMINI_MAX_MODELS]
+    ordered = [m for m in dict.fromkeys(ordered) if m not in _gemini_state["retired"]]
+    now = time.time()
+    ready = [m for m in ordered if _gemini_state["busy_until"].get(m, 0) <= now]
+    cooling = [m for m in ordered if m not in ready]
+    # Models on cooldown go last rather than disappearing, in case all are busy.
+    return (ready + cooling)[:_GEMINI_MAX_MODELS]
 
 
 _AI_SYSTEM = (
@@ -1075,32 +1092,51 @@ def _gemini_generate(prompt: str) -> dict:
     """Calls Gemini's REST API (blocking; run in a thread). Returns the parsed JSON copy.
     Busy (429/5xx) or unknown (404) models are skipped in favour of the next candidate."""
     import requests as _req
-    body = {
-        "systemInstruction": {"parts": [{"text": _AI_SYSTEM}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
+    def body_for(model: str, thinking: bool) -> dict:
+        gen = {
             "temperature": 0.9,
             "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
             "responseSchema": _AI_TEXT_SCHEMA,
-        },
-    }
+        }
+        if thinking:
+            # Short copy doesn't need deep reasoning; low thinking is much faster.
+            gen["thinkingConfig"] = {"thinkingLevel": "low"}
+        return {
+            "systemInstruction": {"parts": [{"text": _AI_SYSTEM}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": gen,
+        }
     last: Optional[_GeminiError] = None
     saw_quota = False
     started = time.time()
     for model in _gemini_candidates():
-        if time.time() - started > 45:
+        remaining = _GEMINI_BUDGET - (time.time() - started)
+        if remaining < 4:
             break  # keep the whole request under the browser's patience
-        try:
-            resp = _req.post(
-                _GEMINI_URL.format(model=model),
-                headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                json=body,
-                timeout=30,
-            )
-        except _req.RequestException as e:
-            logger.warning("Gemini %s request error: %s", model, e)
-            last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
+        use_thinking = model.startswith("gemini-3") and model not in _gemini_state["no_thinking_cfg"]
+        resp = None
+        for _ in range(2):
+            try:
+                resp = _req.post(
+                    _GEMINI_URL.format(model=model),
+                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                    json=body_for(model, use_thinking),
+                    timeout=min(_GEMINI_TIMEOUT, remaining),
+                )
+            except _req.RequestException as e:
+                logger.warning("Gemini %s request error: %s", model, e)
+                resp = None
+                break
+            if resp.status_code == 400 and use_thinking and "thinking" in resp.text.lower():
+                # This model doesn't accept thinkingLevel; remember and retry without it.
+                _gemini_state["no_thinking_cfg"].add(model)
+                use_thinking = False
+                continue
+            break
+        if resp is None:
+            _gemini_mark_busy(model)
+            last = _GeminiError(502, "The AI service is slow right now. Please try again in a minute.")
             continue
         if resp.status_code != 200:
             # Record Google's own error text so failures can be diagnosed from the logs.
@@ -1110,12 +1146,15 @@ def _gemini_generate(prompt: str) -> dict:
         if resp.status_code == 429:
             # Free-tier limits are per model, so another model may still have quota.
             saw_quota = True
+            _gemini_mark_busy(model)
             last = _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
             continue
         if resp.status_code == 404:
+            _gemini_state["retired"].add(model)  # don't try it again until restart
             last = _GeminiError(502, f"AI model {model} isn't available (Google 404).")
             continue
         if resp.status_code >= 500:
+            _gemini_mark_busy(model)
             last = _GeminiError(502, f"The AI service is busy right now (Google {resp.status_code}). Please try again in a minute.")
             continue
         if resp.status_code != 200:
@@ -1141,6 +1180,8 @@ def _gemini_generate(prompt: str) -> dict:
         if _gemini_state["last_good"] != model:
             logger.info("Gemini model in use: %s", model)
         _gemini_state["last_good"] = model
+        _gemini_state["busy_until"].pop(model, None)
+        logger.info("Gemini %s answered in %.1fs", model, time.time() - started)
         return out
     if saw_quota and (last is None or last.status != 429):
         last = _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
