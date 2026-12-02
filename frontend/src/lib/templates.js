@@ -90,6 +90,7 @@ const BG = {
   cerNaming: ORNATE("cer-naming"),
   cerUpanayanam: ORNATE("cer-upanayanam"),
   cerSatyanarayana: ORNATE("cer-satyanarayana"),
+  paperCream: ORNATE("paper-cream"),
 };
 
 // Illustrated wedding artwork supplied by the site owner (frontend/public/backgrounds/samples).
@@ -1505,6 +1506,125 @@ TEMPLATES.push(
   })
 );
 
+// ---- Style collection: existing artwork in the new card layouts ----
+// Shown under "New styles" on the Templates page (collection: "styles").
+const styleTemplate = (id, event_type, occasion, style, name, bg, data) => ({
+  id, event_type, occasion, style, name, collection: "styles", preview: bg, photo_query: "",
+  data: {
+    background_url: bg, body_font: "'Outfit', sans-serif", overlay_opacity: 0,
+    panel_color: "#FFFBF2", panel_opacity: 0.92, panel_text_color: "#3A2A1E",
+    occasion, effects: [], ...data,
+  },
+});
+
+const SAMPLE_WEDDING = {
+  hosts: "Together with their families",
+  message: "We invite you to celebrate our wedding and the beginning of our forever, surrounded by the people we love.",
+  date_text: "Saturday, 14 February 2027",
+  time_text: "Muhurtham 7:30 PM · Dinner to follow",
+  rsvp: "RSVP · +91 90000 00000",
+};
+
+TEMPLATES.push(
+  styleTemplate("st-arch-shiv-shakti", "wedding", "wedding", "Shiv–Parvati", "Shakti Arch", ART.shivParvati1, {
+    ...SAMPLE_WEDDING, title: "Ananya & Rohan", subtitle: "are getting married",
+    venue: "Taj Falaknuma Palace · Hyderabad",
+    card_style: "arch", heading_font: "'Cinzel', serif", accent_color: "#A0782C",
+    envelope_style: "indian", effects: ["petals"],
+  }),
+  styleTemplate("st-arch-gaja-lakshmi", "wedding", "wedding", "Vishnu–Lakshmi", "Lakshmi Arch", ART.vishnuLakshmi1, {
+    ...SAMPLE_WEDDING, title: "Lakshmi & Srinivas", subtitle: "Subha Vivaham",
+    hosts: "With the blessings of Sri Lakshmi Narayana",
+    venue: "Sri Venkateswara Kalyana Mandapam · Tirupati",
+    card_style: "arch", heading_font: "'Marcellus', serif", accent_color: "#9C6B1E",
+    envelope_style: "indian", effects: ["petals"],
+  }),
+  styleTemplate("st-frame-temple-red", "wedding", "wedding", "South Indian", "Temple Red Frame", BG.paperKolam, {
+    ...SAMPLE_WEDDING, title: "Meera & Arvind", subtitle: "Subha Muhurtham",
+    venue: "Sri Kapali Kalyana Mandapam · Mylapore, Chennai",
+    card_style: "frame", heading_font: "'Marcellus', serif", accent_color: "#9C6B1E", panel_color: "#FFF8EA", panel_opacity: 0.95,
+    envelope_style: "indian", effects: ["flowers"],
+  }),
+  styleTemplate("st-arch-nikah", "wedding", "wedding", "Nikah", "Nikah Arch", ART.nikah, {
+    title: "Ayesha & Imran", subtitle: "Nikah ceremony", hosts: "Bismillah ir-Rahman ir-Rahim",
+    message: "With the grace of Allah, we request the honour of your presence at the Nikah of our beloved children.",
+    date_text: "Friday, 15 October 2027", time_text: "Nikah after Asr · Walima at 8:00 PM",
+    venue: "Taj Krishna · Banjara Hills, Hyderabad", rsvp: "RSVP · +91 90000 00000",
+    card_style: "arch", heading_font: "'Italiana', serif", accent_color: "#2F6B4F", panel_color: "#FBFAF4",
+    envelope_style: "classic", effects: ["sparkles"],
+  }),
+  styleTemplate("st-monogram-ivory", "wedding", "wedding", "Classic", "Ivory Monogram", BG.goldenIvory, {
+    ...SAMPLE_WEDDING, title: "Ananya & Rohan", subtitle: "are getting married",
+    venue: "The Leela Palace · Bengaluru",
+    card_style: "monogram", heading_font: "'Cormorant Garamond', serif", accent_color: "#A0782C", text_color: "#3A2A1E",
+    envelope_style: "classic", effects: ["sparkles"],
+  }),
+  styleTemplate("st-modern-save-date", "wedding", "wedding", "Modern", "Save the Date", BG.paperCream, {
+    title: "Ananya & Rohan", subtitle: "are getting married", hosts: "Save the date",
+    message: "Formal invitation to follow. We can't wait to celebrate with you.",
+    date_text: "Saturday, 14 February 2027", time_text: "Hyderabad, India", venue: "",
+    rsvp: "#AnanyaWedsRohan",
+    card_style: "modern", heading_font: "'Italiana', serif", accent_color: "#B85C3E", text_color: "#2A2420",
+    envelope_style: "modern",
+  }),
+  styleTemplate("st-arch-rose-engagement", "wedding", "engagement", "Modern", "Rose Arch Engagement", BG.fnEngagement, {
+    title: "Ananya & Rohan", subtitle: "Engagement ceremony", hosts: "Together with their families",
+    message: "With joy in our hearts, we invite you to celebrate as they exchange rings and promises.",
+    date_text: "Sunday, 10 January 2027", time_text: "6:30 PM · Dinner to follow",
+    venue: "The Park Hotel · Hyderabad", rsvp: "RSVP · +91 90000 00000",
+    card_style: "arch", heading_font: "'Italiana', serif", accent_color: "#B8566F", panel_color: "#FFFFFF", panel_opacity: 0.85, panel_text_color: "#4A2A33",
+    envelope_style: "heart", effects: ["petals"],
+  }),
+  styleTemplate("st-monogram-sangeet", "wedding", "sangeet", "Modern", "Sangeet Monogram", BG.fnSangeet, {
+    title: "Ishita & Kabir", subtitle: "Sangeet night", hosts: "Let the music begin",
+    message: "An evening of dance, dholki and dazzling performances. Bring your best moves!",
+    date_text: "Saturday, 13 February 2027", time_text: "7:30 PM onwards",
+    venue: "The Grand Ballroom · ITC Kakatiya, Hyderabad", rsvp: "RSVP · +91 90000 00000",
+    card_style: "monogram", heading_font: "'Marcellus', serif", accent_color: "#F2C14E", text_color: "#FBEFF7",
+    envelope_style: "indian", effects: ["sparkles"],
+  }),
+  styleTemplate("st-frame-navy-reception", "wedding", "reception", "Modern", "Navy & Gold Reception", BG.fnReception, {
+    title: "Meera & Arvind", subtitle: "Wedding reception", hosts: "Please join us to celebrate",
+    message: "The newlyweds request the pleasure of your company for an evening of dinner, music and celebration.",
+    date_text: "Monday, 15 February 2027", time_text: "7:00 PM · Dinner and music",
+    venue: "Taj Falaknuma Palace · Hyderabad", rsvp: "RSVP · +91 90000 00000",
+    card_style: "frame", heading_font: "'Cinzel', serif", accent_color: "#D4B26A", panel_color: "#0F2430", panel_opacity: 0.88, panel_text_color: "#F5EBD7",
+    envelope_style: "classic", effects: ["sparkles"],
+  }),
+  styleTemplate("st-monogram-ruby", "anniversary", "", "", "Midnight Monogram", BG.annivMidnight, {
+    title: "Raj & Sunita", subtitle: "Forty years together", hosts: "Celebrating our parents",
+    message: "Forty years of laughter, patience and love. Join us for an evening in their honour.",
+    date_text: "Saturday, 12 June 2027", time_text: "7:30 PM · Dinner",
+    venue: "The Leela Palace · Bengaluru", rsvp: "RSVP · +91 90000 00000",
+    card_style: "monogram", heading_font: "'Cormorant Garamond', serif", accent_color: "#D4B26A", text_color: "#F5EBD7",
+    envelope_style: "heart", effects: ["sparkles"],
+  }),
+  styleTemplate("st-arch-lotus-home", "housewarming", "", "", "Lotus Arch Home", ART.houseLotusArch, {
+    title: "Griha Pravesh", subtitle: "Our new home", hosts: "With the blessings of Lord Ganesha",
+    message: "We are stepping into our new home. Please join us for the puja and bless us with your presence.",
+    date_text: "Sunday, 21 February 2027", time_text: "Puja at 9:00 AM · Lunch to follow",
+    venue: "Lake Vista Apartments · Gachibowli, Hyderabad", rsvp: "Sharma family · +91 90000 00000",
+    card_style: "arch", heading_font: "'Cinzel', serif", accent_color: "#B5502B",
+    envelope_style: "door", effects: ["flowers"],
+  }),
+  styleTemplate("st-arch-twinkle-baby", "baby_shower", "", "", "Twinkle Arch", BG.babyTwinkle, {
+    title: "A Shower for Emma", subtitle: "Little one on the way", hosts: "Please join us",
+    message: "Twinkle, twinkle, little star — come celebrate the little one we can't wait to meet.",
+    date_text: "Saturday, 8 March 2027", time_text: "11:00 AM · Brunch",
+    venue: "The Greenhouse · Bengaluru", rsvp: "RSVP by 20 February",
+    card_style: "arch", heading_font: "'Italiana', serif", accent_color: "#5E87C4", panel_color: "#FFFFFF", panel_opacity: 0.88, panel_text_color: "#2F3B52",
+    envelope_style: "ribbon", effects: ["sparkles"],
+  }),
+  styleTemplate("st-frame-vratam", "ceremony", "satyanarayana", "", "Vratam Frame", BG.cerSatyanarayana, {
+    title: "Satyanarayana Pooja", subtitle: "Sri Satyanarayana Swamy Vratam", hosts: "With the blessings of the Lord",
+    message: "We are performing Sri Satyanarayana Swamy Vratam at our home. Please join us with your family for the pooja and prasadam.",
+    date_text: "Sunday, 18 April 2027", time_text: "Pooja at 10:00 AM · Prasadam to follow",
+    venue: "Sai Residency · Kukatpally, Hyderabad", rsvp: "Murthy family · +91 90000 00000",
+    card_style: "frame", heading_font: "'Marcellus', serif", accent_color: "#9C6B1E", panel_color: "#FFFBF0", panel_opacity: 0.94,
+    envelope_style: "indian", effects: ["flowers"],
+  })
+);
+
 // ---- Regional-language templates ----
 // Each reuses an existing template's artwork and colours with native wording
 // and fonts. `language` drives the Templates page filter and AI wording.
@@ -1746,6 +1866,28 @@ TEMPLATES.push(
     message: "எங்கள் இல்லத்தில் ஸ்ரீ சத்யநாராயண பூஜை நடைபெற உள்ளது. தாங்கள் குடும்பத்துடன் வருகை தந்து பிரசாதம் பெற்றுச் செல்லுமாறு அன்புடன் அழைக்கிறோம்.",
     date_text: "ஞாயிற்றுக்கிழமை, 18 ஏப்ரல் 2027", time_text: "காலை 10:00 மணி · பிரசாதம்",
     venue: "12, காந்தி நகர் · கோயம்புத்தூர்", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  })
+);
+
+// Regional versions from the style collection.
+TEMPLATES.push(
+  regional("st-arch-gaja-lakshmi", "te-st-arch-lakshmi", "te", "లక్ష్మీ కళ్యాణం", {
+    title: "శ్రావణి & వెంకట్", subtitle: "శుభ వివాహ ఆహ్వానం", hosts: "శ్రీ వేంకటేశ్వర స్వామి కృపతో",
+    message: "మా వివాహ మహోత్సవానికి మీరు సకుటుంబంగా విచ్చేసి, వధూవరులను ఆశీర్వదించవలసిందిగా ప్రార్థన.",
+    date_text: "ఆదివారం, 7 మార్చి 2027", time_text: "సుముహూర్తం: రాత్రి 7:42 గంటలకు",
+    venue: "శ్రీ వేంకటేశ్వర కళ్యాణ వేదిక · తిరుపతి", rsvp: "సంప్రదించండి · +91 90000 00000",
+  }),
+  regional("st-frame-temple-red", "ta-st-frame-temple", "ta", "கோயில் சட்டகம்", {
+    title: "மீரா & அரவிந்த்", subtitle: "திருமண அழைப்பிதழ்", hosts: "இறைவன் அருளால்",
+    message: "எங்கள் இல்லத் திருமண விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து மணமக்களை வாழ்த்தி அருள வேண்டுகிறோம்.",
+    date_text: "புதன்கிழமை, 9 ஜூன் 2027", time_text: "முகூர்த்தம்: காலை 6:00 – 7:30",
+    venue: "ஸ்ரீ கபாலி கல்யாண மண்டபம் · மயிலாப்பூர், சென்னை", rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("st-arch-shiv-shakti", "hi-st-arch-shakti", "hi", "शक्ति मेहराब", {
+    title: "प्रिया & राहुल", subtitle: "शुभ विवाह", hosts: "॥ श्री गणेशाय नमः ॥",
+    message: "हमारे परिवार के इस मंगल अवसर पर आप सपरिवार सादर आमंत्रित हैं। कृपया पधारकर वर-वधू को अपना आशीर्वाद प्रदान करें।",
+    date_text: "रविवार, 14 फ़रवरी 2027", time_text: "शुभ मुहूर्त: रात्रि 8:30 बजे",
+    venue: "राजमहल गार्डन · जयपुर", rsvp: "विनीत: शर्मा परिवार · +91 90000 00000",
   })
 );
 

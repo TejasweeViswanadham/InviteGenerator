@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Nav from "@/components/Nav";
+import InviteCanvas from "@/components/InviteCanvas";
+import ScaledBox from "@/components/ScaledBox";
 import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
 import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Crown, Plus, Search, X } from "lucide-react";
+import { Crown, Plus, Search, Sparkles, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 // "All" tab: interleave event types round-robin (wedding, birthday, …) so every
@@ -29,7 +31,7 @@ export default function Templates() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(() => {
     const t = params.get("type");
-    return EVENT_TYPES.some((e) => e.id === t) ? t : "all";
+    return EVENT_TYPES.some((e) => e.id === t) || t === "styles" ? t : "all";
   });
   const [style, setStyle] = useState("");
   // Language filter: ?lang=te opens Telugu templates directly.
@@ -45,6 +47,7 @@ export default function Templates() {
 
   const byTab = useMemo(() => {
     if (tab === "premium") return PREMIUM_TEMPLATES;
+    if (tab === "styles") return TEMPLATES.filter((t) => t.collection === "styles");
     if (tab === "all") return ALL_MIXED;
     return TEMPLATES.filter((t) => t.event_type === tab);
   }, [tab]);
@@ -148,7 +151,7 @@ export default function Templates() {
 
         {/* Filters */}
         <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
-          {[{ id: "all", label: "All" }, ...EVENT_TYPES, { id: "premium", label: "Premium" }].map((t) => (
+          {[{ id: "all", label: "All" }, { id: "styles", label: "New styles" }, ...EVENT_TYPES, { id: "premium", label: "Premium" }].map((t) => (
             <button
               key={t.id}
               onClick={() => chooseTab(t.id)}
@@ -161,6 +164,7 @@ export default function Templates() {
               data-testid={`template-filter-${t.id}`}
             >
               {t.id === "premium" && <Crown className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />}
+              {t.id === "styles" && <Sparkles className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />}
               {t.label}
             </button>
           ))}
@@ -250,7 +254,14 @@ export default function Templates() {
               className="fade-up group overflow-hidden rounded-2xl border border-stone-200 bg-white smooth hover-lift"
               data-testid={`template-card-${tpl.id}`}
             >
-              {tpl.premium ? <PremiumCardPreview tpl={tpl} /> : (
+              {tpl.premium ? <PremiumCardPreview tpl={tpl} /> : tpl.collection === "styles" ? (
+                // Layout templates: show the real card, since the layout is the point.
+                <div className="relative aspect-[3/4] overflow-hidden bg-stone-100" data-testid={`template-live-${tpl.id}`}>
+                  <ScaledBox width={600} height={800}>
+                    <InviteCanvas data={{ ...tpl.data, event_type: tpl.event_type }} />
+                  </ScaledBox>
+                </div>
+              ) : (
               <div className="relative aspect-[3/4] overflow-hidden">
                 <img
                   src={tpl.preview}
