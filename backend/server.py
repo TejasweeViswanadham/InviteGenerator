@@ -10,7 +10,7 @@ Sections:
   7. Email delivery (Resend)
   8. File uploads (photos, audio)
  8b. Stock photos (Pixabay / Pexels)
-  9. AI copywriter (Claude)
+  9. AI copywriter (Google Gemini)
  10. App wiring
 """
 from __future__ import annotations
@@ -27,7 +27,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import anthropic
 import bcrypt
 import jwt
 from dotenv import load_dotenv
@@ -984,10 +983,18 @@ async def import_stock_photo(req: StockImportRequest, user: dict = Depends(get_c
 
 
 # --------------------------------------------------------------------------
-# 9. AI copywriter (Claude)
+# 9. AI copywriter (Google Gemini, free tier)
 # --------------------------------------------------------------------------
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-_claude = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+# "gemini-flash-latest" always points at Google's current Flash model, so the
+# app keeps working when older model versions are retired. Override with
+# GEMINI_MODEL if needed.
+GEMINI_MODELS = [m for m in dict.fromkeys([
+    os.environ.get("GEMINI_MODEL", "").strip(),
+    "gemini-flash-latest",
+    "gemini-2.5-flash",
+]) if m]
+_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 _AI_SYSTEM = (
     "You are InviteCraft's copywriter. You write short, elegant invitation copy. "
@@ -996,49 +1003,91 @@ _AI_SYSTEM = (
 )
 
 _AI_TEXT_SCHEMA = {
-    "type": "object",
+    "type": "OBJECT",
     "properties": {
-        "title": {"type": "string", "description": "2-4 word hero title"},
-        "subtitle": {"type": "string", "description": "One-line elegant subtitle"},
-        "message": {"type": "string", "description": "2-3 sentence invitation body"},
+        "title": {"type": "STRING", "description": "2-4 word hero title"},
+        "subtitle": {"type": "STRING", "description": "One-line elegant subtitle"},
+        "message": {"type": "STRING", "description": "2-3 sentence invitation body"},
     },
     "required": ["title", "subtitle", "message"],
-    "additionalProperties": False,
+    "propertyOrdering": ["title", "subtitle", "message"],
 }
+
+
+class _GeminiError(Exception):
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+def _gemini_generate(prompt: str) -> dict:
+    """Calls Gemini's REST API (blocking; run in a thread). Returns the parsed JSON copy."""
+    import requests as _req
+    body = {
+        "systemInstruction": {"parts": [{"text": _AI_SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.9,
+            "maxOutputTokens": 1024,
+            "responseMimeType": "application/json",
+            "responseSchema": _AI_TEXT_SCHEMA,
+        },
+    }
+    last: Optional[_GeminiError] = None
+    for model in GEMINI_MODELS:
+        try:
+            resp = _req.post(
+                _GEMINI_URL.format(model=model),
+                headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                json=body,
+                timeout=40,
+            )
+        except _req.RequestException as e:
+            last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
+            continue
+        if resp.status_code == 404:
+            # Model name retired or unknown: try the next one.
+            last = _GeminiError(502, f"AI model {model} isn't available.")
+            continue
+        if resp.status_code == 429:
+            raise _GeminiError(429, "The free AI quota is used up for now. Please try again in a minute.")
+        if resp.status_code in (400, 401, 403):
+            logger.error("Gemini rejected the request (%s): %s", resp.status_code, resp.text[:300])
+            raise _GeminiError(503, "The AI service rejected the request. Check GEMINI_API_KEY on the server.")
+        if resp.status_code >= 500:
+            last = _GeminiError(502, "The AI service is having trouble. Please try again.")
+            continue
+        data = resp.json()
+        cand = (data.get("candidates") or [{}])[0]
+        parts = (cand.get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts).strip()
+        if not text:
+            reason = cand.get("finishReason") or (data.get("promptFeedback") or {}).get("blockReason")
+            raise _GeminiError(422, "The AI couldn't write copy for that request. Try rewording the context."
+                               if reason in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "OTHER")
+                               else "AI returned an empty response. Please try again.")
+        try:
+            return json.loads(text)
+        except ValueError:
+            logger.error("Gemini returned non-JSON output from %s: %s", model, text[:200])
+            last = _GeminiError(502, "AI returned an unexpected response. Please try again.")
+    raise last or _GeminiError(502, "AI text generation failed.")
 
 
 @api_router.post("/ai/generate-text")
 async def ai_generate_text(req: AITextRequest, user: dict = Depends(get_current_user)):
-    if _claude is None:
-        raise HTTPException(status_code=503, detail="AI copywriter isn't configured yet (missing ANTHROPIC_API_KEY).")
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=503, detail="AI copywriter isn't configured yet (missing GEMINI_API_KEY).")
     prompt = (
         f"Write invitation copy for a {req.event_type.replace('_', ' ')} event.\n"
         f"Vibe: {req.vibe}.\n"
         f"Additional context: {req.details.strip() or 'none'}."
     )
     try:
-        response = await _claude.beta.messages.create(
-            model="claude-opus-5-5",
-            max_tokens=16000,
-            system=_AI_SYSTEM,
-            messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": _AI_TEXT_SCHEMA}},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-    except anthropic.RateLimitError:
-        raise HTTPException(status_code=429, detail="The AI is busy right now. Please try again in a minute.")
-    except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
-        logger.exception("AI text generation failed")
-        raise HTTPException(status_code=502, detail=f"AI text generation failed: {e}")
-    if response.stop_reason == "refusal":
-        raise HTTPException(status_code=422, detail="The AI couldn't write copy for that request. Try rewording the context.")
-    text = next((b.text for b in response.content if b.type == "text"), "")
-    try:
-        out = json.loads(text)
-    except ValueError:
-        logger.error("AI returned non-JSON output (request %s)", response._request_id)
-        raise HTTPException(status_code=502, detail="AI returned an unexpected response. Please try again.")
+        out = await asyncio.to_thread(_gemini_generate, prompt)
+    except _GeminiError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
     return {k: str(out.get(k, "")).strip() for k in ("title", "subtitle", "message")}
 
 
@@ -1155,7 +1204,7 @@ async def music_presets():
 
 @api_router.get("/")
 async def root():
-    return {"message": "InviteCraft API", "status": "ok", "resend_configured": bool(RESEND_API_KEY)}
+    return {"message": "InviteCraft API", "status": "ok", "resend_configured": bool(RESEND_API_KEY), "ai_configured": bool(GEMINI_API_KEY)}
 
 
 @app.on_event("startup")

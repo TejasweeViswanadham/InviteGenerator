@@ -587,7 +587,7 @@ export default function Editor() {
                   {aiText.loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
                   Generate copy
                 </Button>
-                <p className="mt-2 text-xs text-stone-500">Writes a title, subtitle and message with Claude, replacing the current text.</p>
+                <p className="mt-2 text-xs text-stone-500">Writes a title, subtitle and message with AI, replacing the current text.</p>
               </div>
 
             </TabsContent>
