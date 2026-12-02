@@ -52,6 +52,14 @@ THEMES.mango = {
   ink: "#243B26",
 };
 
+// Palettes for the Royal Palace, Floral Watercolour and Modern Minimal designs.
+THEMES.rajwada = { label: "Rajwada Maroon & Gold", primary: "#7A1428", primaryDark: "#4A0A18", gold: "#C8A048", goldLight: "#F0D58C", paper: "#FBF3E4", ink: "#3E1420" };
+THEMES.peacock = { label: "Peacock Teal & Gold", primary: "#0E5B63", primaryDark: "#073A40", gold: "#C8A048", goldLight: "#F0D58C", paper: "#F4F3EA", ink: "#14373B" };
+THEMES.blush = { label: "Blush & Sage", primary: "#C77D8E", primaryDark: "#8E4A5C", gold: "#B89A72", goldLight: "#EFDCC4", paper: "#FFF9F6", ink: "#4B3238" };
+THEMES.sage = { label: "Sage & Cream", primary: "#6E8B6A", primaryDark: "#435C42", gold: "#B89A72", goldLight: "#EADFC8", paper: "#FAF8F1", ink: "#2F3B2E" };
+THEMES.ink = { label: "Ink & Stone", primary: "#2B2B2B", primaryDark: "#111111", gold: "#9C8A6E", goldLight: "#E4DACB", paper: "#FAFAF7", ink: "#1C1C1C" };
+THEMES.sand = { label: "Sand & Terracotta", primary: "#B5654A", primaryDark: "#7A3C2A", gold: "#A8875F", goldLight: "#EBDCC6", paper: "#F7F1E8", ink: "#3A2A22" };
+
 export const themeOf = (key) => THEMES[key] || THEMES.maroon;
 
 const ornate = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/${name}.svg`;
@@ -354,6 +362,170 @@ PREMIUM_TEMPLATES.push(
         blessings_text: "May the divine couple bless Meenakshi and Sundar with love, wisdom and a home full of joy.",
         family: "With love, the Pillai & Iyer families",
         closing: "Thiruchitrambalam",
+      },
+    },
+  }
+);
+
+const U = {
+  couple: "1519225421980-715cb0215aed",
+  rings: "1522673607200-164d1b6ce486",
+  mandap: "1707831853477-545a84511e57",
+  hands: "1518199266791-5375a83190b7",
+  table: "1519167758481-83f550bb49b3",
+  bride: "1710587385270-08f30d66bf31",
+};
+
+PREMIUM_TEMPLATES.push(
+  {
+    id: "premium-royal-rajwada",
+    event_type: "wedding",
+    premium: true,
+    style: "Wedding website",
+    name: "Royal Palace · Rajwada Maroon",
+    theme: "rajwada",
+    design: "royal",
+    data: {
+      ...cardBase("Aditi & Vikram", unsplash(U.mandap)),
+      theme: "rajwada",
+      effects: ["petals"],
+      website: {
+        design: "royal",
+        opener: "curtain",
+        seal_symbol: "श्री",
+        invocation: "Shri Ganeshaya Namah",
+        hero_image: unsplash(U.mandap, 1200),
+        hero_focus: "center",
+        blessing_line: "With the blessings of Kuldevi and our elders, the Rathore and Shekhawat families request the honour of your presence at the royal wedding of",
+        bride: "Aditi Singh Rathore",
+        groom: "Vikram Singh Shekhawat",
+        date_line: "Saturday · 20 · February · 2027",
+        time_line: "Pheras at 9:15 PM",
+        extra_line: "",
+        place_line: "Samode Palace, Jaipur",
+        story_title: "A royal union",
+        story_quote: "Two houses, one heart",
+        story_text: "From a chance meeting at a friend's haveli in Udaipur to a promise made under the Jaipur stars — Aditi and Vikram now invite you to three days of colour, music and celebration at Samode.",
+        reveal_events: true,
+        events: [
+          newEvent({ name: "Ganesh Sthapana", date: "Thursday, 18 Feb 2027", time: "10:00 AM", venue: "Durbar Hall, Samode Palace", note: "An auspicious beginning with family prayers." }),
+          newEvent({ name: "Mehendi", date: "Thursday, 18 Feb 2027", time: "4:00 PM", venue: "Sheesh Mahal Courtyard", note: "Henna, folk music and rajasthani thali." }),
+          newEvent({ name: "Haldi & Sangeet", date: "Friday, 19 Feb 2027", time: "11:00 AM onwards", venue: "Palace Lawns", note: "Turmeric in the morning, dancing all night." }),
+          newEvent({ name: "Baraat & Pheras", date: "Saturday, 20 Feb 2027", time: "7:30 PM", venue: "Samode Palace Forecourt", note: "The baraat arrives on horseback; pheras at 9:15 PM." }),
+          newEvent({ name: "Reception", date: "Sunday, 21 Feb 2027", time: "8:00 PM", venue: "Rambagh Palace, Jaipur", note: "Royal dinner and celebrations." }),
+        ],
+        venue: {
+          title: "The palace",
+          name: "Samode Palace",
+          address: "Samode, Jaipur District, Rajasthan 303806",
+          photo: unsplash(U.table),
+          map_query: "Samode Palace, Jaipur",
+        },
+        countdown_at: "2027-02-20T21:15",
+        gallery: [unsplash(U.couple), unsplash(U.bride), unsplash(U.hands), unsplash(U.rings)],
+        blessings_text: "Padharo Mhare Des — your presence will make our celebrations truly royal.",
+        family: "With warm regards, the Rathore & Shekhawat families",
+        closing: "Khamma Ghani",
+      },
+    },
+  },
+  {
+    id: "premium-floral-blush",
+    event_type: "wedding",
+    premium: true,
+    style: "Wedding website",
+    name: "Floral Watercolour · Blush & Sage",
+    theme: "blush",
+    design: "floral",
+    data: {
+      ...cardBase("Ananya & Rohan", unsplash(U.couple)),
+      theme: "blush",
+      effects: ["petals"],
+      website: {
+        design: "floral",
+        opener: "envelope",
+        seal_symbol: "A&R",
+        invocation: "Together with our families",
+        hero_image: unsplash(U.couple, 1000),
+        hero_focus: "center 30%",
+        blessing_line: "With full hearts, we invite you to celebrate the wedding of",
+        bride: "Ananya Iyer",
+        groom: "Rohan Mehta",
+        date_line: "Sunday · 14 · November · 2027",
+        time_line: "Ceremony at 5:00 PM",
+        extra_line: "",
+        place_line: "The Tamarind Tree, Bengaluru",
+        story_title: "Our little story",
+        story_quote: "It started with a borrowed umbrella",
+        story_text: "One rainy June evening in Bengaluru, Rohan lent Ananya his umbrella and never got it back. Six years, two cities and one very patient dog later, we're making it official.",
+        reveal_events: true,
+        events: [
+          newEvent({ name: "Mehendi Brunch", date: "Saturday, 13 Nov 2027", time: "11:00 AM", venue: "The Garden Room", note: "Henna, mimosas and a lot of laughing." }),
+          newEvent({ name: "Sangeet Night", date: "Saturday, 13 Nov 2027", time: "7:00 PM", venue: "The Courtyard", note: "Fairy lights and dancing shoes." }),
+          newEvent({ name: "Wedding Ceremony", date: "Sunday, 14 Nov 2027", time: "5:00 PM", venue: "The Tamarind Tree Lawn", note: "Followed by dinner under the trees." }),
+        ],
+        venue: {
+          title: "In the garden",
+          name: "The Tamarind Tree",
+          address: "Kanakapura Road, Bengaluru, Karnataka 560082",
+          photo: unsplash(U.table),
+          map_query: "The Tamarind Tree, Kanakapura Road, Bengaluru",
+        },
+        countdown_at: "2027-11-14T17:00",
+        gallery: [unsplash(U.hands), unsplash(U.rings), unsplash(U.bride), unsplash(U.couple)],
+        blessings_text: "Leave us a little note — we'll read every one of them on our first morning as a married couple.",
+        family: "With love, the Iyer & Mehta families",
+        closing: "See you in the garden",
+      },
+    },
+  },
+  {
+    id: "premium-minimal-ink",
+    event_type: "wedding",
+    premium: true,
+    style: "Wedding website",
+    name: "Modern Minimal · Ink & Stone",
+    theme: "ink",
+    design: "minimal",
+    data: {
+      ...cardBase("Kavya & Arjun", unsplash(U.bride)),
+      theme: "ink",
+      effects: [],
+      website: {
+        design: "minimal",
+        opener: "scroll",
+        seal_symbol: "K·A",
+        invocation: "We're getting married",
+        hero_image: unsplash(U.bride, 1200),
+        hero_focus: "center 30%",
+        blessing_line: "Please join us as we celebrate the marriage of",
+        bride: "Kavya Reddy",
+        groom: "Arjun Nair",
+        date_line: "Saturday · 4 · December · 2027",
+        time_line: "6:30 PM onwards",
+        extra_line: "",
+        place_line: "The Leela Palace, Hyderabad",
+        story_title: "Ten years, one city",
+        story_quote: "We were friends long before we knew we were anything more.",
+        story_text: "We met in a college debate in 2017, argued about everything, and somehow never stopped talking. A decade later, Hyderabad is still home — and we'd love you to be there for the next chapter.",
+        reveal_events: false,
+        events: [
+          newEvent({ name: "Haldi", date: "Friday, 3 Dec 2027", time: "10:00 AM", venue: "Reddy residence, Jubilee Hills", note: "Wear yellow. Expect to get messy." }),
+          newEvent({ name: "Cocktail Evening", date: "Friday, 3 Dec 2027", time: "8:00 PM", venue: "The Rooftop, The Leela Palace", note: "Black tie optional." }),
+          newEvent({ name: "Wedding", date: "Saturday, 4 Dec 2027", time: "6:30 PM", venue: "The Grand Ballroom, The Leela Palace", note: "Ceremony, dinner and dancing." }),
+        ],
+        venue: {
+          title: "The venue",
+          name: "The Leela Palace",
+          address: "Road No. 2, Banjara Hills, Hyderabad, Telangana 500034",
+          photo: unsplash(U.table),
+          map_query: "The Leela Palace Hyderabad",
+        },
+        countdown_at: "2027-12-04T18:30",
+        gallery: [unsplash(U.couple), unsplash(U.hands), unsplash(U.rings), unsplash(U.mandap)],
+        blessings_text: "Your presence is the only gift we need. If you'd like to leave us a note, we'd love that too.",
+        family: "With love, the Reddy & Nair families",
+        closing: "Kavya + Arjun · 04.12.27",
       },
     },
   }
