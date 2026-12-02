@@ -22,6 +22,7 @@ import html
 import json
 import logging
 import os
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1084,20 +1085,33 @@ def _gemini_generate(prompt: str) -> dict:
         if model in tried:
             continue
         tried.add(model)
-        try:
-            resp = _req.post(
-                _GEMINI_URL.format(model=model),
-                headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                json=body,
-                timeout=40,
-            )
-        except _req.RequestException as e:
-            last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
+        resp = None
+        for attempt in range(2):
+            try:
+                resp = _req.post(
+                    _GEMINI_URL.format(model=model),
+                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                    json=body,
+                    timeout=40,
+                )
+            except _req.RequestException as e:
+                logger.warning("Gemini %s request error: %s", model, e)
+                resp = None
+                last = _GeminiError(502, f"Couldn't reach the AI service: {e.__class__.__name__}")
+                continue
+            if resp.status_code != 200:
+                # Record Google's own error text so failures can be diagnosed from the logs.
+                logger.warning("Gemini %s returned HTTP %s: %s", model, resp.status_code, resp.text[:500])
+            if resp.status_code in (500, 502, 503, 504) and attempt == 0:
+                time.sleep(1.5)  # brief retry for temporary overloads
+                continue
+            break
+        if resp is None:
             continue
         if resp.status_code == 404:
             # Model name retired or unknown: try the next one, and once the
             # configured names run out, ask Google which models exist.
-            last = _GeminiError(502, f"AI model {model} isn't available.")
+            last = _GeminiError(502, f"AI model {model} isn't available (Google 404).")
             if i == len(models):
                 found = _gemini_discover_model()
                 if found and found not in tried:
@@ -1109,7 +1123,7 @@ def _gemini_generate(prompt: str) -> dict:
             logger.error("Gemini rejected the request (%s): %s", resp.status_code, resp.text[:300])
             raise _GeminiError(503, "The AI service rejected the request. Check GEMINI_API_KEY on the server.")
         if resp.status_code >= 500:
-            last = _GeminiError(502, "The AI service is having trouble. Please try again.")
+            last = _GeminiError(502, f"The AI service is having trouble (Google {resp.status_code}). Please try again.")
             continue
         data = resp.json()
         cand = (data.get("candidates") or [{}])[0]
