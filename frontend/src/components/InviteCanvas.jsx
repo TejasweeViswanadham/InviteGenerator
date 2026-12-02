@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import { fileUrl, hasIndicScript, withIndicFallback } from "@/lib/templates";
+import CardLayout from "@/components/CardLayouts";
 
 /**
  * The visual invitation card. This DOM node is what we export to PNG/PDF.
@@ -38,6 +39,7 @@ const InviteCanvas = forwardRef(function InviteCanvas(
   const track = (s, em) => (indic(s) ? "0.02em" : em);
   const headingStack = withIndicFallback(heading_font, !/sans-serif/.test(heading_font || ""));
   const bodyStack = withIndicFallback(body_font, !/sans-serif/.test(body_font || ""));
+  const cardStyle = data.card_style || "classic";
   const opacity = Math.max(0, Math.min(1, Number(overlay_opacity ?? 0.35)));
 
   const startDrag = (e, photo) => {
@@ -163,6 +165,9 @@ const InviteCanvas = forwardRef(function InviteCanvas(
         style={{ inset: 36, border: `1px solid ${text_color || "#1A1A1A"}11` }}
       />
 
+      {cardStyle !== "classic" ? (
+        <CardLayout data={data} headingStack={headingStack} bodyStack={bodyStack} />
+      ) : (
       <div
         className="relative flex h-full flex-col items-center justify-between px-12 py-16 text-center pointer-events-none"
         // text_offset / text_x move the text block into the clear part of an illustrated
@@ -240,6 +245,7 @@ const InviteCanvas = forwardRef(function InviteCanvas(
           {rsvp && <div className="mx-auto mt-3 h-px w-16" style={{ background: accent_color }} />}
         </div>
       </div>
+      )}
     </div>
   );
 });

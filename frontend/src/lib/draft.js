@@ -38,6 +38,10 @@ const DEFAULTS = {
   website: {},
   language: "en",
   occasion: "",
+  card_style: "classic",
+  panel_color: "#FFFDF8",
+  panel_opacity: 0.9,
+  panel_text_color: "#3A2A1E",
 };
 
 const SERVER_FIELDS = ["id", "user_id", "share_id", "created_at", "updated_at", "preview_image", "preview_version"];

@@ -190,6 +190,11 @@ export const FONT_OPTIONS = [
   { id: "outfit", label: "Outfit (sans)", value: "'Outfit', sans-serif" },
   { id: "dancing", label: "Dancing Script", value: "'Dancing Script', cursive" },
   { id: "vibes", label: "Great Vibes", value: "'Great Vibes', cursive" },
+  { id: "cinzel", label: "Cinzel (classic caps)", value: "'Cinzel', serif" },
+  { id: "italiana", label: "Italiana (fashion serif)", value: "'Italiana', serif" },
+  { id: "marcellus", label: "Marcellus (engraved)", value: "'Marcellus', serif" },
+  { id: "pinyon", label: "Pinyon Script", value: "'Pinyon Script', cursive" },
+  { id: "parisienne", label: "Parisienne", value: "'Parisienne', cursive" },
   // Indian scripts
   { id: "tiro-te", label: "Tiro Telugu · తెలుగు", value: "'Tiro Telugu', serif" },
   { id: "noto-serif-te", label: "Noto Serif Telugu · తెలుగు", value: "'Noto Serif Telugu', serif" },

@@ -19,6 +19,7 @@ import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
 import ShareDialog from "@/components/ShareDialog";
 import EditorWelcome from "@/components/EditorWelcome";
+import { CARD_STYLES } from "@/components/CardLayouts";
 import AccountGate from "@/components/AccountGate";
 import { DRAFT_ID, getDraft, saveDraft, claimDraft } from "@/lib/draft";
 import EffectsLayer from "@/components/EffectsLayer";
@@ -466,7 +467,28 @@ export default function Editor() {
 
             {/* Design */}
             <TabsContent value="design" className="mt-6 space-y-5">
-              <TabHint>Fonts, colours, and where the text sits on the card.</TabHint>
+              <TabHint>Layout, fonts, colours, and where the text sits on the card.</TabHint>
+              <Field label="Layout">
+                <Select value={data.card_style || "classic"} onValueChange={(v) => set({ card_style: v })}>
+                  <SelectTrigger data-testid="input-card-style"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CARD_STYLES.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              {["arch", "frame"].includes(data.card_style) && (
+                <>
+                  <Field label="Panel colour">
+                    <ColorPicker value={data.panel_color || "#FFFDF8"} onChange={(c) => set({ panel_color: c })} testid="input-panel-color" />
+                  </Field>
+                  <Field label="Panel text colour">
+                    <ColorPicker value={data.panel_text_color || "#3A2A1E"} onChange={(c) => set({ panel_text_color: c })} testid="input-panel-text" />
+                  </Field>
+                  <Field label={`Panel see-through: ${Math.round((1 - (data.panel_opacity ?? 0.9)) * 100)}%`}>
+                    <Slider value={[data.panel_opacity ?? 0.9]} onValueChange={(v) => set({ panel_opacity: v[0] })} min={0.4} max={1} step={0.05} data-testid="input-panel-opacity" />
+                  </Field>
+                </>
+              )}
               <Field label="Heading font">
                 <Select value={data.heading_font} onValueChange={(v) => set({ heading_font: v })}>
                   <SelectTrigger data-testid="input-heading-font"><SelectValue /></SelectTrigger>

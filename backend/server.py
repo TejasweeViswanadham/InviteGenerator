@@ -156,6 +156,11 @@ class InvitationBase(BaseModel):
     website: Dict[str, Any] = {}
     language: str = "en"  # en | te | hi | ta — fonts and AI wording follow it
     occasion: str = ""  # wedding function or ceremony, e.g. haldi, sangeet, naming
+    # Card text layout: classic | arch | frame | monogram | modern, and the panel behind it
+    card_style: str = "classic"
+    panel_color: str = "#FFFDF8"
+    panel_opacity: float = 0.9
+    panel_text_color: str = "#3A2A1E"
 
 
 class InvitationCreate(InvitationBase):
@@ -194,6 +199,10 @@ class InvitationUpdate(BaseModel):
     website: Optional[Dict[str, Any]] = None
     language: Optional[str] = None
     occasion: Optional[str] = None
+    card_style: Optional[str] = None
+    panel_color: Optional[str] = None
+    panel_opacity: Optional[float] = None
+    panel_text_color: Optional[str] = None
 
 
 class Invitation(InvitationBase):
