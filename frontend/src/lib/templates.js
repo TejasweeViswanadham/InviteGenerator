@@ -157,7 +157,43 @@ export const FONT_OPTIONS = [
   { id: "outfit", label: "Outfit (sans)", value: "'Outfit', sans-serif" },
   { id: "dancing", label: "Dancing Script", value: "'Dancing Script', cursive" },
   { id: "vibes", label: "Great Vibes", value: "'Great Vibes', cursive" },
+  // Indian scripts
+  { id: "tiro-te", label: "Tiro Telugu · తెలుగు", value: "'Tiro Telugu', serif" },
+  { id: "noto-serif-te", label: "Noto Serif Telugu · తెలుగు", value: "'Noto Serif Telugu', serif" },
+  { id: "noto-sans-te", label: "Noto Sans Telugu · తెలుగు", value: "'Noto Sans Telugu', sans-serif" },
+  { id: "tiro-hi", label: "Tiro Devanagari · हिन्दी", value: "'Tiro Devanagari Hindi', serif" },
+  { id: "noto-serif-hi", label: "Noto Serif Devanagari · हिन्दी", value: "'Noto Serif Devanagari', serif" },
+  { id: "hind", label: "Hind · हिन्दी", value: "'Hind', sans-serif" },
+  { id: "tiro-ta", label: "Tiro Tamil · தமிழ்", value: "'Tiro Tamil', serif" },
+  { id: "noto-serif-ta", label: "Noto Serif Tamil · தமிழ்", value: "'Noto Serif Tamil', serif" },
+  { id: "noto-sans-ta", label: "Noto Sans Tamil · தமிழ்", value: "'Noto Sans Tamil', sans-serif" },
 ];
+
+// Invitation languages. `heading` / `body` are the fonts applied when a user
+// switches an invite to that language.
+export const LANGUAGES = [
+  { id: "en", label: "English", native: "English" },
+  { id: "te", label: "Telugu", native: "తెలుగు", heading: "'Tiro Telugu', serif", body: "'Noto Sans Telugu', sans-serif" },
+  { id: "hi", label: "Hindi", native: "हिन्दी", heading: "'Tiro Devanagari Hindi', serif", body: "'Hind', sans-serif" },
+  { id: "ta", label: "Tamil", native: "தமிழ்", heading: "'Tiro Tamil', serif", body: "'Noto Sans Tamil', sans-serif" },
+];
+
+// True when text contains Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil,
+// Telugu, Kannada or Malayalam characters.
+export const hasIndicScript = (s) => /[\u0900-\u0D7F]/.test(s || "");
+
+// Append Indian-script fallbacks to a font stack (before its generic family),
+// so Telugu/Hindi/Tamil text renders well even under an English font.
+const GENERIC = new Set(["serif", "sans-serif", "cursive", "monospace", "fantasy", "system-ui"]);
+export function withIndicFallback(stack, serif = true) {
+  const parts = (stack || "").split(",").map((p) => p.trim()).filter(Boolean);
+  const generic = parts.filter((p) => GENERIC.has(p));
+  const named = parts.filter((p) => !GENERIC.has(p));
+  const fallbacks = serif
+    ? ["'Noto Serif Telugu'", "'Noto Serif Devanagari'", "'Noto Serif Tamil'"]
+    : ["'Noto Sans Telugu'", "'Hind'", "'Noto Sans Tamil'"];
+  return [...named, ...fallbacks, ...(generic.length ? generic : [serif ? "serif" : "sans-serif"])].join(", ");
+}
 
 export const COLOR_SWATCHES = [
   "#D97757", "#C89F59", "#8A6D3B", "#4A6741", "#2C5F5D",
@@ -1306,6 +1342,123 @@ export const TEMPLATES = [
 
 // Default stock-photo searches per event, used when an invitation's background
 // doesn't match a template's (e.g. the user picked their own picture).
+// ---- Regional-language templates ----
+// Each reuses an existing template's artwork and colours with native wording
+// and fonts. `language` drives the Templates page filter and AI wording.
+const regional = (baseId, id, language, name, text) => {
+  const base = TEMPLATES.find((t) => t.id === baseId);
+  const lang = LANGUAGES.find((l) => l.id === language);
+  // Some artwork leaves no room for a top line or contact line; where the
+  // original design leaves a line empty, keep it empty.
+  text = { ...text };
+  for (const k of ["hosts", "rsvp", "subtitle", "message"]) {
+    if (base.data[k] === "") text[k] = "";
+  }
+  return {
+    ...base,
+    id,
+    name,
+    language,
+    data: { ...base.data, ...text, heading_font: lang.heading, body_font: lang.body, language },
+  };
+};
+
+TEMPLATES.push(
+  // Telugu
+  regional("wed-srinivasa-kalyanam", "te-wed-kalyanam", "te", "శుభ వివాహం", {
+    title: "శ్రావణి & వెంకట్",
+    subtitle: "శుభ వివాహ ఆహ్వానం",
+    hosts: "శ్రీ వేంకటేశ్వర స్వామి కృపతో",
+    message: "చి.ల.సౌ. శ్రావణి మరియు చి. వెంకట్ ల వివాహ మహోత్సవానికి మీరు సకుటుంబ సపరివార సమేతంగా విచ్చేసి, వధూవరులను ఆశీర్వదించవలసిందిగా ప్రార్థన.",
+    date_text: "ఆదివారం, 7 మార్చి 2027",
+    time_text: "సుముహూర్తం: రాత్రి 7:42 గంటలకు",
+    venue: "శ్రీ వేంకటేశ్వర కళ్యాణ వేదిక · తిరుపతి",
+    rsvp: "సంప్రదించండి · +91 90000 00000",
+  }),
+  regional("house-griha-door", "te-house-gruhapravesam", "te", "గృహప్రవేశం", {
+    title: "గృహప్రవేశం",
+    subtitle: "నూతన గృహ ప్రవేశ ఆహ్వానం",
+    hosts: "శ్రీ లక్ష్మీ గణపతి కృపతో",
+    message: "మా నూతన గృహ ప్రవేశ శుభ సందర్భంగా మీరు సకుటుంబంగా విచ్చేసి, మమ్మల్ని ఆశీర్వదించవలసిందిగా కోరుతున్నాము.",
+    date_text: "శుక్రవారం, 16 ఏప్రిల్ 2027",
+    time_text: "ఉదయం 6:30 గంటలకు · తదుపరి భోజనం",
+    venue: "ప్లాట్ 12, శ్రీనగర్ కాలనీ · హైదరాబాద్",
+    rsvp: "శర్మ కుటుంబం · +91 90000 00000",
+  }),
+  regional("bday-balloons", "te-bday-balloons", "te", "పుట్టినరోజు వేడుక", {
+    title: "ఆరవ్ పుట్టినరోజు",
+    subtitle: "5వ పుట్టినరోజు వేడుక",
+    hosts: "మీకు ఆహ్వానం",
+    message: "బెలూన్లు, ఆటలు, కేక్ మరియు బోలెడంత సరదా! మా చిన్నారి ఆరవ్ పుట్టినరోజు వేడుకకు తప్పకుండా రండి.",
+    date_text: "శనివారం, 17 జూలై 2027",
+    time_text: "సాయంత్రం 5:00 గంటలకు",
+    venue: "హ్యాపీ కిడ్స్ పార్టీ హాల్ · విజయవాడ",
+    rsvp: "సంప్రదించండి · +91 90000 00000",
+  }),
+  // Hindi
+  regional("wed-ram-sita", "hi-wed-shubh-vivah", "hi", "शुभ विवाह", {
+    title: "प्रिया संग राहुल",
+    subtitle: "शुभ विवाह",
+    hosts: "॥ श्री गणेशाय नमः ॥",
+    message: "हमारे परिवार के इस मंगल अवसर पर आप सपरिवार सादर आमंत्रित हैं। कृपया पधारकर वर-वधू को अपना आशीर्वाद प्रदान करें।",
+    date_text: "रविवार, 14 फ़रवरी 2027",
+    time_text: "शुभ मुहूर्त: रात्रि 8:30 बजे",
+    venue: "राजमहल गार्डन · जयपुर",
+    rsvp: "विनीत: शर्मा परिवार · +91 90000 00000",
+  }),
+  regional("house-griha-pravesh", "hi-house-griha-pravesh", "hi", "गृह प्रवेश", {
+    title: "गृह प्रवेश",
+    subtitle: "नए घर की पूजा",
+    hosts: "॥ श्री गणेशाय नमः ॥",
+    message: "हमारे नए घर के गृह प्रवेश के शुभ अवसर पर आप सपरिवार सादर आमंत्रित हैं। आपकी उपस्थिति हमारे लिए आशीर्वाद होगी।",
+    date_text: "बुधवार, 21 अप्रैल 2027",
+    time_text: "पूजा: प्रातः 9:00 बजे · भोजन 12:30 बजे",
+    venue: "ए-45, ग्रीन पार्क · नई दिल्ली",
+    rsvp: "विनीत: गुप्ता परिवार · +91 90000 00000",
+  }),
+  regional("bday-joy", "hi-bday-joy", "hi", "जन्मदिन", {
+    title: "आरव का जन्मदिन",
+    subtitle: "पाँचवाँ जन्मदिन",
+    hosts: "आप आमंत्रित हैं",
+    message: "गुब्बारे, खेल, केक और ढेर सारी मस्ती! हमारे नन्हे आरव के जन्मदिन की खुशियों में शामिल होने ज़रूर आइए।",
+    date_text: "शनिवार, 17 जुलाई 2027",
+    time_text: "शाम 5:00 बजे",
+    venue: "फ़न ज़ोन पार्टी हॉल · लखनऊ",
+    rsvp: "संपर्क · +91 90000 00000",
+  }),
+  // Tamil
+  regional("wed-kolam", "ta-wed-kolam", "ta", "திருமண அழைப்பிதழ்", {
+    title: "மீரா & அரவிந்த்",
+    subtitle: "திருமண அழைப்பிதழ்",
+    hosts: "இறைவன் அருளால்",
+    message: "எங்கள் இல்லத் திருமண விழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து மணமக்களை வாழ்த்தி அருள வேண்டுகிறோம்.",
+    date_text: "புதன்கிழமை, 9 ஜூன் 2027",
+    time_text: "முகூர்த்தம்: காலை 6:00 – 7:30",
+    venue: "ஸ்ரீ கபாலி கல்யாண மண்டபம் · மயிலாப்பூர், சென்னை",
+    rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("house-jasmine", "ta-house-pugumanai", "ta", "புதுமனை புகுவிழா", {
+    title: "புதுமனை புகுவிழா",
+    subtitle: "கிரகப்பிரவேச அழைப்பிதழ்",
+    hosts: "இறைவன் அருளால்",
+    message: "எங்கள் புதிய இல்லத்தின் புகுவிழாவிற்கு தாங்கள் குடும்பத்துடன் வருகை தந்து சிறப்பிக்குமாறு அன்புடன் அழைக்கிறோம்.",
+    date_text: "வெள்ளிக்கிழமை, 16 ஏப்ரல் 2027",
+    time_text: "காலை 6:30 மணி · மதிய விருந்து",
+    venue: "12, காந்தி நகர் · கோயம்புத்தூர்",
+    rsvp: "தொடர்புக்கு · +91 90000 00000",
+  }),
+  regional("bday-bunting", "ta-bday-bunting", "ta", "பிறந்தநாள் விழா", {
+    title: "ஆரவ் பிறந்தநாள்",
+    subtitle: "5வது பிறந்தநாள் விழா",
+    hosts: "உங்களுக்கு அழைப்பு",
+    message: "பலூன்கள், விளையாட்டுகள், கேக் மற்றும் நிறைய கொண்டாட்டம்! எங்கள் செல்லம் ஆரவின் பிறந்தநாள் விழாவிற்கு அவசியம் வாருங்கள்.",
+    date_text: "சனிக்கிழமை, 17 ஜூலை 2027",
+    time_text: "மாலை 5:00 மணி",
+    venue: "ஹேப்பி கிட்ஸ் பார்ட்டி ஹால் · மதுரை",
+    rsvp: "தொடர்புக்கு · +91 90000 00000",
+  })
+);
+
 export const EVENT_PHOTO_QUERIES = {
   wedding: "wedding flowers decoration",
   birthday: "birthday party",

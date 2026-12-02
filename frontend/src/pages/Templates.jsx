@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Nav from "@/components/Nav";
 import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
-import { TEMPLATES, EVENT_TYPES } from "@/lib/templates";
+import { TEMPLATES, EVENT_TYPES, LANGUAGES, hasIndicScript, withIndicFallback } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,11 @@ export default function Templates() {
     return EVENT_TYPES.some((e) => e.id === t) ? t : "all";
   });
   const [style, setStyle] = useState("");
+  // Language filter: ?lang=te opens Telugu templates directly.
+  const [lang, setLang] = useState(() => {
+    const l = params.get("lang");
+    return LANGUAGES.some((x) => x.id === l) ? l : "all";
+  });
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(null);
 
@@ -49,11 +54,12 @@ export default function Templates() {
     const q = query.trim().toLowerCase();
     return byTab.filter((t) => {
       if (style && t.style !== style) return false;
+      if (lang !== "all" && (t.language || "en") !== lang) return false;
       if (!q) return true;
       const label = EVENT_TYPES.find((e) => e.id === t.event_type)?.label || "";
       return [t.name, t.style, label, t.data.title, t.data.subtitle].some((v) => (v || "").toLowerCase().includes(q));
     });
-  }, [byTab, style, query]);
+  }, [byTab, style, query, lang]);
   const chooseTab = (id) => {
     setTab(id);
     setStyle("");
@@ -152,6 +158,23 @@ export default function Templates() {
           ))}
         </div>
 
+        {/* Language */}
+        <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="template-languages">
+          <span className="mr-1 text-xs text-stone-500">Language</span>
+          {[{ id: "all", native: "All" }, ...LANGUAGES].map((l) => (
+            <button
+              key={l.id}
+              onClick={() => setLang(l.id)}
+              className={`rounded-full border px-3.5 py-1.5 text-sm smooth ${
+                lang === l.id ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
+              }`}
+              data-testid={`template-lang-${l.id}`}
+            >
+              {l.native}
+            </button>
+          ))}
+        </div>
+
         {/* Style chips + search */}
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
@@ -188,7 +211,7 @@ export default function Templates() {
 
         {filtered.length === 0 && (
           <div className="mt-12 rounded-2xl border border-dashed border-stone-300 p-10 text-center text-sm text-stone-600">
-            No templates match. <button className="underline hover:text-[#D97757]" onClick={() => { setQuery(""); setStyle(""); }}>Clear filters</button> or{" "}
+            No templates match. <button className="underline hover:text-[#D97757]" onClick={() => { setQuery(""); setStyle(""); setLang("all"); }}>Clear filters</button> or{" "}
             <button className="underline hover:text-[#D97757]" onClick={() => startBlank(tab === "all" || tab === "premium" ? "wedding" : tab)}>start blank</button>.
           </div>
         )}
@@ -220,19 +243,29 @@ export default function Templates() {
                       }}
                     />
                   )}
+                  {/* Indian scripts: no wide tracking or capitals (they split joined letters). */}
                   <div
-                    className="text-[10px]"
-                    style={{ letterSpacing: "0.42em", color: tpl.data.accent_color }}
+                    className={hasIndicScript(tpl.data.hosts) ? "text-xs" : "text-[10px]"}
+                    style={{
+                      letterSpacing: hasIndicScript(tpl.data.hosts) ? "0.02em" : "0.42em",
+                      color: tpl.data.accent_color,
+                      fontFamily: withIndicFallback(tpl.data.body_font, false),
+                    }}
                   >
-                    {tpl.data.hosts?.toUpperCase()}
+                    {hasIndicScript(tpl.data.hosts) ? tpl.data.hosts : tpl.data.hosts?.toUpperCase()}
                   </div>
                   <h3
-                    className="mt-3 text-4xl leading-tight"
-                    style={{ fontFamily: tpl.data.heading_font, fontWeight: 400 }}
+                    className={`mt-3 text-4xl ${hasIndicScript(tpl.data.title) ? "leading-snug" : "leading-tight"}`}
+                    style={{ fontFamily: withIndicFallback(tpl.data.heading_font), fontWeight: 400 }}
                   >
                     {tpl.data.title}
                   </h3>
-                  <p className="mt-2 text-xs italic opacity-80">{tpl.data.subtitle}</p>
+                  <p
+                    className={`mt-2 text-xs opacity-80 ${hasIndicScript(tpl.data.subtitle) ? "" : "italic"}`}
+                    style={{ fontFamily: withIndicFallback(tpl.data.body_font, false) }}
+                  >
+                    {tpl.data.subtitle}
+                  </p>
                 </div>
               </div>
               )}
@@ -241,8 +274,18 @@ export default function Templates() {
                   <div className="chip-label">
                     {EVENT_TYPES.find((e) => e.id === tpl.event_type)?.label}
                     {tpl.style ? ` · ${tpl.style}` : ""}
+                    {tpl.language && tpl.language !== "en" && (
+                      <span style={{ letterSpacing: "normal", textTransform: "none" }}>
+                        {" · "}{LANGUAGES.find((l) => l.id === tpl.language)?.native}
+                      </span>
+                    )}
                   </div>
-                  <div className="font-display text-xl">{tpl.name}</div>
+                  <div
+                    className="font-display text-xl"
+                    style={hasIndicScript(tpl.name) ? { fontFamily: withIndicFallback(tpl.data.heading_font), letterSpacing: "normal" } : undefined}
+                  >
+                    {tpl.name}
+                  </div>
                 </div>
                 <Button
                   onClick={() => startFrom(tpl)}

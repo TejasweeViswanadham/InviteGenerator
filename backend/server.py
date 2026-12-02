@@ -154,6 +154,7 @@ class InvitationBase(BaseModel):
     layout: str = "card"  # card | premium
     theme: str = ""  # maroon | emerald | rose
     website: Dict[str, Any] = {}
+    language: str = "en"  # en | te | hi | ta — fonts and AI wording follow it
 
 
 class InvitationCreate(InvitationBase):
@@ -190,6 +191,7 @@ class InvitationUpdate(BaseModel):
     layout: Optional[str] = None
     theme: Optional[str] = None
     website: Optional[Dict[str, Any]] = None
+    language: Optional[str] = None
 
 
 class Invitation(InvitationBase):
@@ -208,6 +210,7 @@ class AITextRequest(BaseModel):
     event_type: str
     vibe: str = "elegant"
     details: str = Field(default="", max_length=1000)
+    language: str = "en"
 
 
 class GuestIn(BaseModel):
@@ -1188,6 +1191,13 @@ def _gemini_generate(prompt: str) -> dict:
     raise last or _GeminiError(502, "AI text generation failed.")
 
 
+_AI_LANGUAGES = {
+    "te": "Telugu (తెలుగు script)",
+    "hi": "Hindi (Devanagari script)",
+    "ta": "Tamil (தமிழ் script)",
+}
+
+
 @api_router.post("/ai/generate-text")
 async def ai_generate_text(req: AITextRequest, user: dict = Depends(get_current_user)):
     if not GEMINI_API_KEY:
@@ -1197,6 +1207,14 @@ async def ai_generate_text(req: AITextRequest, user: dict = Depends(get_current_
         f"Vibe: {req.vibe}.\n"
         f"Additional context: {req.details.strip() or 'none'}."
     )
+    lang = _AI_LANGUAGES.get(req.language)
+    if lang:
+        prompt += (
+            f"\nWrite the title, subtitle and message entirely in {lang}. "
+            "Write people's and places' names in that script too (transliterate them), "
+            "keep numbers and dates as digits, and use the warm, respectful phrasing "
+            "traditionally used on printed invitations in that language."
+        )
     try:
         out = await asyncio.to_thread(_gemini_generate, prompt)
     except _GeminiError as e:

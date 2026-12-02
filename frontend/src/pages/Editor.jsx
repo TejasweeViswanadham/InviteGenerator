@@ -25,7 +25,7 @@ import EffectsLayer from "@/components/EffectsLayer";
 import PremiumSite from "@/components/premium/PremiumSite";
 import PremiumPanel from "@/components/premium/PremiumPanel";
 import {
-  BACKGROUND_LIBRARY, FONT_OPTIONS, COLOR_SWATCHES, EVENT_TYPES,
+  BACKGROUND_LIBRARY, FONT_OPTIONS, COLOR_SWATCHES, EVENT_TYPES, LANGUAGES,
   ENVELOPE_STYLES, EFFECT_OPTIONS, MUSIC_PRESETS as FALLBACK_PRESETS, EVENT_PHOTO_QUERIES, EVENT_PHOTO_SUGGESTIONS, CURATED_PHOTO_EVENTS, photoQueryFor,
   fileUrl, shareUrl, previewLinkUrl,
 } from "@/lib/templates";
@@ -157,6 +157,22 @@ export default function Editor() {
   }, [id]);
 
   const set = (patch) => setData((prev) => ({ ...prev, ...patch }));
+  // Switching language also switches to fonts that support that script
+  // (and back to the default English pair when leaving an Indian language).
+  const setLanguage = (langId) => {
+    const lang = LANGUAGES.find((l) => l.id === langId);
+    const indianFonts = LANGUAGES.filter((l) => l.heading).flatMap((l) => [l.heading, l.body]);
+    const patch = { language: langId };
+    if (lang?.heading) {
+      patch.heading_font = lang.heading;
+      patch.body_font = lang.body;
+    } else if (indianFonts.includes(data.heading_font) || indianFonts.includes(data.body_font)) {
+      patch.heading_font = "'Cormorant Garamond', serif";
+      patch.body_font = "'Outfit', sans-serif";
+    }
+    set(patch);
+  };
+  const currentLanguage = LANGUAGES.find((l) => l.id === (data?.language || "en")) || LANGUAGES[0];
   const setWebsite = (patch) => setData((prev) => ({ ...prev, website: { ...(prev.website || {}), ...patch } }));
   // Bumping this remounts the premium preview so the sealed envelope shows again.
   const [previewKey, setPreviewKey] = useState(0);
@@ -248,7 +264,7 @@ export default function Editor() {
     setAiText((p) => ({ ...p, loading: true }));
     try {
       const { data: out } = await api.post("/ai/generate-text", {
-        event_type: data.event_type, vibe: aiText.vibe, details: aiText.details,
+        event_type: data.event_type, vibe: aiText.vibe, details: aiText.details, language: data.language || "en",
       });
       const patch = {};
       if (out.title) patch.title = out.title;
@@ -401,6 +417,17 @@ export default function Editor() {
                     {EVENT_TYPES.map((e) => <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </Field>
+              <Field label="Language">
+                <Select value={data.language || "en"} onValueChange={setLanguage}>
+                  <SelectTrigger data-testid="input-language"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {LANGUAGES.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>{l.native}{l.id !== "en" ? ` · ${l.label}` : ""}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-xs text-stone-500">Sets fonts for that script, and the language AI writes in.</p>
               </Field>
               <Field label="Title"><Input value={data.title} onChange={(e) => set({ title: e.target.value })} data-testid="input-title" /></Field>
               <Field label="Subtitle"><Input value={data.subtitle} onChange={(e) => set({ subtitle: e.target.value })} data-testid="input-subtitle" /></Field>
@@ -652,7 +679,9 @@ export default function Editor() {
                   {aiText.loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
                   Generate copy
                 </Button>
-                <p className="mt-2 text-xs text-stone-500">Writes a title, subtitle and message with AI, replacing the current text.</p>
+                <p className="mt-2 text-xs text-stone-500">
+                  Writes a title, subtitle and message in <span className="font-medium text-stone-700">{currentLanguage.native}</span>, replacing the current text. Change the language on the Content tab.
+                </p>
               </div>
 
             </TabsContent>

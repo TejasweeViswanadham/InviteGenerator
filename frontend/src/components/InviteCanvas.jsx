@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { fileUrl } from "@/lib/templates";
+import { fileUrl, hasIndicScript, withIndicFallback } from "@/lib/templates";
 
 /**
  * The visual invitation card. This DOM node is what we export to PNG/PDF.
@@ -32,6 +32,12 @@ const InviteCanvas = forwardRef(function InviteCanvas(
 
   const bg = background_data || background_url || "";
   const scriptHeading = /cursive/.test(heading_font || "");
+  // Indian scripts: wide letter-spacing and forced capitals don't apply (and
+  // spacing can split joined letters), and tiny text needs to be a bit larger.
+  const indic = (s) => hasIndicScript(s);
+  const track = (s, em) => (indic(s) ? "0.02em" : em);
+  const headingStack = withIndicFallback(heading_font, !/sans-serif/.test(heading_font || ""));
+  const bodyStack = withIndicFallback(body_font, !/sans-serif/.test(body_font || ""));
   const opacity = Math.max(0, Math.min(1, Number(overlay_opacity ?? 0.35)));
 
   const startDrag = (e, photo) => {
@@ -161,13 +167,13 @@ const InviteCanvas = forwardRef(function InviteCanvas(
         className="relative flex h-full flex-col items-center justify-between px-12 py-16 text-center pointer-events-none"
         // text_offset / text_x move the text block into the clear part of an illustrated
         // background: extra padding on one side pushes it the other way.
-        style={{ fontFamily: body_font, ...textPadding(text_offset, text_x) }}
+        style={{ fontFamily: bodyStack, ...textPadding(text_offset, text_x) }}
       >
         <div className="w-full">
           {hosts && <div className="mx-auto mb-2 h-px w-16" style={{ background: accent_color }} />}
           <div
-            className="text-[10px] uppercase"
-            style={{ letterSpacing: "0.42em", color: accent_color }}
+            className={indic(hosts) ? "text-[13px]" : "text-[10px] uppercase"}
+            style={{ letterSpacing: track(hosts, "0.42em"), color: accent_color }}
             data-testid="invite-hosts"
           >
             {hosts}
@@ -176,8 +182,8 @@ const InviteCanvas = forwardRef(function InviteCanvas(
 
         <div className="flex-1 flex flex-col items-center justify-center">
           <h1
-            className="text-5xl leading-tight"
-            style={{ fontFamily: heading_font, fontWeight: 400 }}
+            className={`text-5xl ${indic(title) ? "leading-snug" : "leading-tight"}`}
+            style={{ fontFamily: headingStack, fontWeight: 400 }}
             data-testid="invite-title"
           >
             {title}
@@ -185,8 +191,8 @@ const InviteCanvas = forwardRef(function InviteCanvas(
           {subtitle && (
             <p
               // Script headings are illegible at subtitle size, so fall back to the body font.
-              className={`mt-3 opacity-80 ${scriptHeading ? "text-xs uppercase" : "text-sm italic"}`}
-              style={scriptHeading ? { fontFamily: body_font, letterSpacing: "0.24em" } : { fontFamily: heading_font }}
+              className={`mt-3 opacity-80 ${indic(subtitle) ? "text-base" : scriptHeading ? "text-xs uppercase" : "text-sm italic"}`}
+              style={scriptHeading ? { fontFamily: bodyStack, letterSpacing: track(subtitle, "0.24em") } : { fontFamily: headingStack }}
               data-testid="invite-subtitle"
             >
               {subtitle}
@@ -203,7 +209,7 @@ const InviteCanvas = forwardRef(function InviteCanvas(
 
           <div className="mt-8 space-y-1 text-sm">
             {date_text && (
-              <div style={{ letterSpacing: "0.12em" }} data-testid="invite-date">
+              <div style={{ letterSpacing: track(date_text, "0.12em") }} data-testid="invite-date">
                 {date_text.toUpperCase()}
               </div>
             )}
@@ -224,8 +230,8 @@ const InviteCanvas = forwardRef(function InviteCanvas(
         <div className="w-full">
           {rsvp && (
             <p
-              className="text-[11px]"
-              style={{ letterSpacing: "0.24em", color: accent_color }}
+              className={indic(rsvp) ? "text-[13px]" : "text-[11px]"}
+              style={{ letterSpacing: track(rsvp, "0.24em"), color: accent_color }}
               data-testid="invite-rsvp"
             >
               {rsvp.toUpperCase()}
