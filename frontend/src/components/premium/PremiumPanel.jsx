@@ -23,7 +23,14 @@ const SEALS = [
 ];
 
 /** Left-hand controls for `layout: "premium"` invitations. */
-export default function PremiumPanel({ data, set, setWebsite, musicPresets }) {
+export default function PremiumPanel({ data, set, setWebsite, musicPresets, needAccount }) {
+  // Draft mode (no account): stop file pickers from opening and show the sign-up prompt.
+  const guardUploads = (e) => {
+    const label = e.target.closest?.("label");
+    if (label?.querySelector('input[type="file"]') && needAccount?.("upload your own photos and music")) {
+      e.preventDefault();
+    }
+  };
   const w = data.website || {};
   const venue = w.venue || {};
   const events = w.events || [];
@@ -83,7 +90,7 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets }) {
   };
 
   return (
-    <Tabs defaultValue="couple" className="w-full">
+    <Tabs defaultValue="couple" className="w-full" onClickCapture={guardUploads}>
       <TabsList className="grid w-full grid-cols-5 rounded-full bg-stone-100">
         <TabsTrigger value="couple">Couple</TabsTrigger>
         <TabsTrigger value="events">Events</TabsTrigger>

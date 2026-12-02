@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Nav from "@/components/Nav";
 import api from "@/lib/api";
+import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
 import { TEMPLATES, EVENT_TYPES } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
 import { toast } from "sonner";
@@ -24,7 +25,12 @@ const ALL_MIXED = (() => {
 
 export default function Templates() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("all");
+  // ?type=birthday (e.g. from a guest page's "create your own" button) opens that tab.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => {
+    const t = params.get("type");
+    return EVENT_TYPES.some((e) => e.id === t) ? t : "all";
+  });
   const [style, setStyle] = useState("");
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(null);
@@ -53,10 +59,18 @@ export default function Templates() {
     setStyle("");
   };
 
+  // Visitors without an account design a browser draft; it moves to their
+  // account when they sign up (see lib/draft.js).
+  const openDraft = (payload) => {
+    startDraft(payload);
+    navigate(`/editor/${DRAFT_ID}`);
+  };
+
   const startFrom = async (tpl) => {
+    const payload = { ...tpl.data, event_type: tpl.event_type };
+    if (!isSignedIn()) return openDraft(payload);
     setCreating(tpl.id);
     try {
-      const payload = { ...tpl.data, event_type: tpl.event_type };
       const { data } = await api.post("/invitations", payload);
       toast.success("Invitation created — start customizing");
       navigate(`/editor/${data.id}`);
@@ -68,25 +82,27 @@ export default function Templates() {
   };
 
   const startBlank = async (type) => {
+    const payload = {
+      title: "Untitled Invitation",
+      event_type: type || "wedding",
+      subtitle: "",
+      hosts: "You are invited",
+      date_text: "Saturday, 12 June 2027",
+      time_text: "4:00 PM",
+      venue: "Venue · City",
+      rsvp: "RSVP by mail",
+      message: "Please join us for a special celebration.",
+      background_url: "",
+      background_data: "",
+      accent_color: "#D97757",
+      text_color: "#1A1A1A",
+      heading_font: "'Cormorant Garamond', serif",
+      body_font: "'Outfit', sans-serif",
+      overlay_opacity: 0.35,
+    };
+    if (!isSignedIn()) return openDraft(payload);
     try {
-      const { data } = await api.post("/invitations", {
-        title: "Untitled Invitation",
-        event_type: type || "wedding",
-        subtitle: "",
-        hosts: "You are invited",
-        date_text: "Saturday, June 14 2026",
-        time_text: "4:00 PM",
-        venue: "Venue · City",
-        rsvp: "RSVP by mail",
-        message: "Please join us for a special celebration.",
-        background_url: "",
-        background_data: "",
-        accent_color: "#D97757",
-        text_color: "#1A1A1A",
-        heading_font: "'Cormorant Garamond', serif",
-        body_font: "'Outfit', sans-serif",
-        overlay_opacity: 0.35,
-      });
+      const { data } = await api.post("/invitations", payload);
       navigate(`/editor/${data.id}`);
     } catch {
       toast.error("Could not create blank invite");
@@ -103,6 +119,7 @@ export default function Templates() {
             <h1 className="font-display mt-2 text-5xl">Templates</h1>
             <p className="mt-2 max-w-xl text-sm text-stone-600">
               Every template is a starting point. Change anything — text, colors, background, layout.
+              {!isSignedIn() && <span className="font-medium text-stone-800"> No sign-up needed to start.</span>}
             </p>
           </div>
           <Button

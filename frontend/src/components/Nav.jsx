@@ -25,8 +25,9 @@ export default function Nav({ variant = "app" }) {
       ? [
           { href: "#features", label: "Features" },
           { href: "#gallery", label: "Gallery" },
+          { to: "/templates", label: "Templates" },
         ]
-      : [];
+      : [{ to: "/templates", label: "Templates" }];
   const renderLink = (l, className, onClick) =>
     l.to ? (
       <Link key={l.label} to={l.to} className={className} onClick={onClick} data-testid={l.testid}>{l.label}</Link>
@@ -76,7 +77,7 @@ export default function Nav({ variant = "app" }) {
                   Sign in
                 </Button>
               </Link>
-              <Link to="/register">
+              <Link to="/templates">
                 <Button
                   size="sm"
                   className="rounded-full bg-[#1A1A1A] px-5 text-white hover:bg-[#D97757]"

@@ -19,6 +19,8 @@ import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
 import ShareDialog from "@/components/ShareDialog";
 import EditorWelcome from "@/components/EditorWelcome";
+import AccountGate from "@/components/AccountGate";
+import { DRAFT_ID, getDraft, saveDraft, claimDraft } from "@/lib/draft";
 import EffectsLayer from "@/components/EffectsLayer";
 import PremiumSite from "@/components/premium/PremiumSite";
 import PremiumPanel from "@/components/premium/PremiumPanel";
@@ -40,6 +42,14 @@ const DEBOUNCE = 500;
 export default function Editor() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Draft mode: a visitor without an account designing in this browser.
+  const isDraft = id === DRAFT_ID;
+  const [gate, setGate] = useState(null); // reason text while the sign-up prompt is open
+  const needAccount = (reason) => {
+    if (!isDraft) return false;
+    setGate(reason);
+    return true;
+  };
   const canvasRef = useRef(null);
   const saveTimer = useRef(null);
 
@@ -56,16 +66,38 @@ export default function Editor() {
 
   const { user } = useAuth();
   useEffect(() => {
-    if (data?.id) rememberLastEdit(user?.id, data);
+    if (data?.id && !isDraft) rememberLastEdit(user?.id, data);
   }, [user?.id, data?.id, data?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     (async () => {
+      if (isDraft && user) {
+        // Just signed up or in with a browser draft: save it to the account.
+        try {
+          const newId = await claimDraft();
+          if (newId) {
+            toast.success("Your design is saved to your account");
+            navigate(`/editor/${newId}`, { replace: true });
+          } else {
+            navigate("/templates", { replace: true });
+          }
+        } catch (err) {
+          toast.error(errorMessage(err, "Couldn't save your design. Please try again."));
+          setLoading(false);
+        }
+        return;
+      }
       try {
         const [invRes, presetsRes] = await Promise.all([
-          api.get(`/invitations/${id}`),
+          isDraft
+            ? Promise.resolve({ data: getDraft() })
+            : api.get(`/invitations/${id}`),
           api.get("/music-presets").catch(() => ({ data: [] })),
         ]);
+        if (!invRes.data) {
+          navigate("/templates", { replace: true });
+          return;
+        }
         setData(invRes.data);
         // Backend presets → convert to frontend shape with backend-served URLs.
         // Add "No music" option at the top.
@@ -79,7 +111,7 @@ export default function Editor() {
         setMusicPresets(presets.length > 1 ? presets : FALLBACK_PRESETS);
       } catch {
         toast.error("Invitation not found");
-        navigate("/dashboard");
+        navigate(isDraft ? "/templates" : "/dashboard");
       } finally {
         setLoading(false);
       }
@@ -101,6 +133,10 @@ export default function Editor() {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       const snap = latestData.current;
       if (!snap) return;
+      if (id === DRAFT_ID) {
+        saveDraft(snap);
+        return;
+      }
       const payload = { ...snap };
       ["id", "user_id", "share_id", "created_at", "updated_at"].forEach((k) => delete payload[k]);
       // Best-effort synchronous-ish save with keepalive fetch
@@ -128,6 +164,11 @@ export default function Editor() {
 
   const save = async (announce = true) => {
     if (!data) return;
+    if (isDraft) {
+      const ok = saveDraft(data);
+      if (announce) ok ? toast.success("Saved in this browser") : toast.error("Your browser couldn't save the draft");
+      return;
+    }
     setSaving(true);
     try {
       const payload = { ...data };
@@ -160,6 +201,8 @@ export default function Editor() {
     setSelectedPhotoId(photo.id);
   };
 
+  // In draft mode the file picker is blocked at the click (see uploadGuard).
+  const uploadGuard = (reason) => (e) => { if (needAccount(reason)) e.preventDefault(); };
   const uploadPhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -201,6 +244,7 @@ export default function Editor() {
 
   // ---------------- AI ----------------
   const generateText = async () => {
+    if (needAccount("write your wording with AI")) return;
     setAiText((p) => ({ ...p, loading: true }));
     try {
       const { data: out } = await api.post("/ai/generate-text", {
@@ -221,18 +265,21 @@ export default function Editor() {
 
   // ---------------- Export ----------------
   const exportPng = async () => {
+    if (needAccount("download your invitation")) return;
     try {
       const url = await toPng(canvasRef.current, { pixelRatio: 2, cacheBust: true });
       downloadDataUrl(url, `${safeName(data.title)}.png`);
     } catch { toast.error("PNG export failed"); }
   };
   const exportJpg = async () => {
+    if (needAccount("download your invitation")) return;
     try {
       const url = await toJpeg(canvasRef.current, { pixelRatio: 2, cacheBust: true, quality: 0.95 });
       downloadDataUrl(url, `${safeName(data.title)}.jpg`);
     } catch { toast.error("JPG export failed"); }
   };
   const exportPdf = async () => {
+    if (needAccount("download your invitation")) return;
     try {
       const url = await toPng(canvasRef.current, { pixelRatio: 2, cacheBust: true });
       const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: [600, 800] });
@@ -273,6 +320,7 @@ export default function Editor() {
     }
   };
   const openShare = async () => {
+    if (needAccount("share your invitation on WhatsApp and collect RSVPs")) return;
     // Flush pending save first so guests see the latest content.
     await flushSave();
     setShareOpen(true);
@@ -281,6 +329,7 @@ export default function Editor() {
   // Envelope, music and scratch-reveal only play on the guest page, so let the
   // owner open it. The window is opened before the save so popup blockers allow it.
   const previewAsGuest = async () => {
+    if (needAccount("preview your invitation as guests will see it")) return;
     const win = window.open("", "_blank");
     await flushSave();
     // ?preview tells the guest page to show a "Back to editor" button (owner only).
@@ -293,7 +342,15 @@ export default function Editor() {
     return (
       <div className="min-h-screen bg-[#FAF9F6]">
         <Nav />
-        <div className="mx-auto max-w-7xl px-10 py-16 text-sm text-stone-500">Loading editor…</div>
+        <div className="mx-auto max-w-7xl px-10 py-16 text-sm text-stone-500">
+          {isDraft && user ? (
+            loading ? "Saving your design to your account…" : (
+              <button onClick={() => window.location.reload()} className="underline hover:text-[#D97757]">
+                Couldn't save your design yet — tap to try again
+              </button>
+            )
+          ) : "Loading editor…"}
+        </div>
       </div>
     );
   }
@@ -309,19 +366,21 @@ export default function Editor() {
         <aside className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6" data-testid="editor-controls">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <Link to="/dashboard" className="mb-2 inline-flex items-center gap-1 text-xs text-stone-500 hover:text-[#D97757]" data-testid="editor-back-btn">
-                <ArrowLeft className="h-3.5 w-3.5" /> My invitations
+              <Link to={isDraft ? "/templates" : "/dashboard"} className="mb-2 inline-flex items-center gap-1 text-xs text-stone-500 hover:text-[#D97757]" data-testid="editor-back-btn">
+                <ArrowLeft className="h-3.5 w-3.5" /> {isDraft ? "Templates" : "My invitations"}
               </Link>
               <span className="chip-label block">Editor</span>
               <div className="font-display text-2xl truncate max-w-[280px]">{data.title || "Untitled"}</div>
             </div>
-            <div className="text-xs text-stone-500">{saving ? "Saving…" : "Auto-saved"}</div>
+            <div className="text-right text-xs text-stone-500">
+              {isDraft ? "Draft · saved in this browser" : saving ? "Saving…" : "Auto-saved"}
+            </div>
           </div>
 
           <EditorWelcome premium={isPremium} />
 
           {isPremium ? (
-            <PremiumPanel data={data} set={set} setWebsite={setWebsite} musicPresets={musicPresets} />
+            <PremiumPanel data={data} set={set} setWebsite={setWebsite} musicPresets={musicPresets} needAccount={needAccount} />
           ) : (
           <Tabs defaultValue="content" className="w-full">
             <TabsList className="grid w-full grid-cols-5 rounded-full bg-stone-100">
@@ -357,7 +416,7 @@ export default function Editor() {
               <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
                 <div className="chip-label mb-2 flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Guests & RSVP</div>
                 <p className="text-xs text-stone-600 mb-3">Manage guest list, send invites and view analytics on a dedicated page.</p>
-                <Link to={`/invite/${id}/guests`}>
+                <Link to={`/invite/${id}/guests`} onClick={(e) => { if (needAccount("manage your guest list")) e.preventDefault(); }}>
                   <Button variant="outline" className="w-full rounded-full" data-testid="editor-open-guests-btn">
                     Open guests dashboard
                   </Button>
@@ -443,6 +502,11 @@ export default function Editor() {
               {/* Photos */}
               <section>
                 <div className="chip-label mb-3 flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5" /> Photos on canvas</div>
+                {isDraft ? (
+                  <Button variant="outline" className="w-full rounded-full" onClick={() => needAccount("add free stock photos")} data-testid="draft-stock-photos-btn">
+                    <ImageIcon className="mr-2 h-4 w-4" /> Browse free stock photos
+                  </Button>
+                ) : (
                 <StockPhotoPicker
                   themeQuery={photoQuery}
                   eventQuery={EVENT_PHOTO_QUERIES[data.event_type]}
@@ -450,7 +514,8 @@ export default function Editor() {
                   curated={CURATED_PHOTO_EVENTS.includes(data.event_type)}
                   onPick={addPhotoFromLibrary}
                 />
-                <label className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 py-3 text-xs text-stone-600 hover:border-[#D97757] hover:text-[#D97757] smooth" data-testid="photo-upload-label">
+                )}
+                <label className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 py-3 text-xs text-stone-600 hover:border-[#D97757] hover:text-[#D97757] smooth" onClick={uploadGuard("upload your own photos")} data-testid="photo-upload-label">
                   <Upload className="h-3.5 w-3.5" /> Upload your photo (jpg/png · max 6MB)
                   <input type="file" accept="image/*" className="hidden" onChange={uploadPhoto} data-testid="photo-upload-input" />
                 </label>
@@ -508,7 +573,7 @@ export default function Editor() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <label className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 py-2.5 text-xs text-stone-600 hover:border-[#D97757] hover:text-[#D97757] smooth" data-testid="music-upload-label">
+                <label className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 py-2.5 text-xs text-stone-600 hover:border-[#D97757] hover:text-[#D97757] smooth" onClick={uploadGuard("upload your own music")} data-testid="music-upload-label">
                   <Upload className="h-3.5 w-3.5" /> Upload mp3/wav (max 12MB)
                   <input type="file" accept="audio/*" className="hidden" onChange={uploadMusic} data-testid="music-upload-input" />
                 </label>
@@ -654,6 +719,7 @@ export default function Editor() {
           )}
         </main>
       </div>
+      <AccountGate reason={gate} onClose={() => setGate(null)} />
       <ShareDialog
         open={shareOpen}
         onOpenChange={setShareOpen}

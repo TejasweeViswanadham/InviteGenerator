@@ -34,7 +34,8 @@ function CardThumb({ t, width, className = "", style }) {
 export default function Landing() {
   // Signed-in users can still visit the home page; its buttons take them into the app.
   const { user } = useAuth();
-  const startTo = user ? "/templates" : "/register";
+  // Anyone can start designing straight away; sign-up comes when they share.
+  const startTo = "/templates";
   return (
     <div className="min-h-screen bg-[#FAF9F6]">
       <Nav variant="landing" />

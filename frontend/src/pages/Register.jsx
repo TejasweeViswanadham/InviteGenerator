@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth.jsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/api";
 export default function Register() {
   const { register, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,7 +26,8 @@ export default function Register() {
     try {
       await register(name.trim(), email.trim(), password);
       toast.success("Account created — welcome!");
-      navigate("/templates", { replace: true });
+      // Back to where they came from (e.g. their draft invite), else templates.
+      navigate(location.state?.from || "/templates", { replace: true });
     } catch (err) {
       toast.error(errorMessage(err, "Sign-up failed"));
     } finally {
@@ -98,7 +100,7 @@ export default function Register() {
 
           <div className="pt-2 text-center text-sm text-stone-600">
             Already a member?{" "}
-            <Link to="/login" className="underline hover:text-[#D97757]" data-testid="register-to-login-link">
+            <Link to="/login" state={location.state} className="underline hover:text-[#D97757]" data-testid="register-to-login-link">
               Sign in
             </Link>
           </div>

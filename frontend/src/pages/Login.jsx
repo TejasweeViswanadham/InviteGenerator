@@ -87,7 +87,7 @@ export default function Login() {
 
           <div className="pt-2 text-center text-sm text-stone-600">
             No account yet?{" "}
-            <Link to="/register" className="underline hover:text-[#D97757]" data-testid="login-to-register-link">
+            <Link to="/register" state={location.state} className="underline hover:text-[#D97757]" data-testid="login-to-register-link">
               Create one
             </Link>
           </div>

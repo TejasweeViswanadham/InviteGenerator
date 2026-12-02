@@ -8,6 +8,7 @@ import Envelope from "@/components/Envelope";
 import MusicPlayer from "@/components/MusicPlayer";
 import ScratchReveal from "@/components/ScratchReveal";
 import PremiumSite from "@/components/premium/PremiumSite";
+import CreateYourOwn from "@/components/CreateYourOwn";
 import { fileUrl } from "@/lib/templates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,7 @@ export default function PublicView() {
         <div className="mt-8 rounded-lg bg-stone-50 p-6 text-center">
           <div className="font-display text-2xl text-[#D97757]">Thank you!</div>
           <p className="mt-2 text-sm text-stone-600">Your response has been recorded.</p>
+          <CreateYourOwn eventType={data.event_type} variant="after-rsvp" />
         </div>
       ) : (
         <form onSubmit={submitRsvp} className="mt-6 space-y-4" data-testid="rsvp-form">
@@ -126,6 +128,9 @@ export default function PublicView() {
     return (
       <>
         <PremiumSite data={data} rsvpSlot={rsvpBlock} shareLink={window.location.href.split("?")[0]} />
+        <div className="flex justify-center bg-[#FAF9F6] px-4 pb-12">
+          <CreateYourOwn eventType={data.event_type} />
+        </div>
         <BackToEditor />
       </>
     );
@@ -180,7 +185,8 @@ export default function PublicView() {
 
         {rsvpBlock}
 
-        <p className="mt-10 text-xs text-stone-500">Made with <Link to="/" className="underline hover:text-[#D97757]">InviteCraft</Link></p>
+        <CreateYourOwn eventType={data.event_type} />
+        <p className="mt-6 text-xs text-stone-500">Made with <Link to="/" className="underline hover:text-[#D97757]">InviteCraft</Link></p>
       </div>
     </div>
   );
