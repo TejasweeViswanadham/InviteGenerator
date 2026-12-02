@@ -194,6 +194,7 @@ export const PREMIUM_TEMPLATES = [
       effects: ["petals"],
       website: {
         opener: "diya",
+        scratch_date: true,
         seal_symbol: "ॐ",
         invocation: "Om Namah Shivaya",
         hero_image: ART["Shiv–Parvati (couple)"].url,

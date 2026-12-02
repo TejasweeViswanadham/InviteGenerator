@@ -254,6 +254,23 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
           </div>
           <p className="mt-1.5 text-xs text-stone-500">Use “Replay” above the preview to watch it again.</p>
         </Field>
+        <div className="space-y-2" data-testid="premium-surprises">
+          <div className="chip-label">Surprises for guests</div>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5">
+            <span className="text-sm">
+              <span className="block">Scratch to reveal the date</span>
+              <span className="text-xs text-stone-500">The date stays hidden behind gold coins until guests scratch them.</span>
+            </span>
+            <Switch checked={!!w.scratch_date} onCheckedChange={(v) => setWebsite({ scratch_date: v })} data-testid="premium-scratch-toggle" />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5">
+            <span className="text-sm">
+              <span className="block">Blessings wall</span>
+              <span className="text-xs text-stone-500">Guests leave wishes on your invite. You can remove any on the guest list page.</span>
+            </span>
+            <Switch checked={w.blessings_wall !== false} onCheckedChange={(v) => setWebsite({ blessings_wall: v })} data-testid="premium-blessings-toggle" />
+          </label>
+        </div>
         <Field label="Colour theme">
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(THEMES).map(([key, t]) => (

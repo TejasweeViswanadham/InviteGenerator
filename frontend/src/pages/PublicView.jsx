@@ -9,7 +9,7 @@ import MusicPlayer from "@/components/MusicPlayer";
 import ScratchReveal from "@/components/ScratchReveal";
 import PremiumSite from "@/components/premium/PremiumSite";
 import CreateYourOwn from "@/components/CreateYourOwn";
-import { fileUrl } from "@/lib/templates";
+import { fileUrl, guestNameFromUrl } from "@/lib/templates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,8 +21,10 @@ export default function PublicView() {
   const { shareId } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
+  // Personal links (?to=Ravi Uncle) greet the guest and pre-fill their RSVP name.
+  const [guestName] = useState(() => guestNameFromUrl());
   const [rsvp, setRsvp] = useState({
-    name: "", email: "", status: "yes", note: "", submitted: false, loading: false,
+    name: guestName, email: "", status: "yes", note: "", submitted: false, loading: false,
   });
 
   useEffect(() => {
@@ -127,7 +129,7 @@ export default function PublicView() {
   if (data.layout === "premium") {
     return (
       <>
-        <PremiumSite data={data} rsvpSlot={rsvpBlock} shareLink={window.location.href.split("?")[0]} />
+        <PremiumSite data={data} rsvpSlot={rsvpBlock} shareLink={window.location.href.split("?")[0]} shareId={shareId} guestName={guestName} />
         <div className="flex justify-center bg-[#FAF9F6] px-4 pb-12">
           <CreateYourOwn eventType={data.event_type} />
         </div>
@@ -155,6 +157,9 @@ export default function PublicView() {
       <MusicPlayer src={data.music_url ? fileUrl(data.music_url) : ""} label={data.music_label || "Music"} />
 
       <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 sm:px-6 sm:py-16">
+        {guestName && (
+          <div className="font-display mb-2 text-center text-3xl sm:text-4xl" data-testid="public-greeting">Dear {guestName},</div>
+        )}
         <span className="chip-label" data-testid="public-view-label">You're invited</span>
 
         <div className="mt-6 w-full">

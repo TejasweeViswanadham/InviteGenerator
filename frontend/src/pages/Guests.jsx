@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Mail, Trash2, Send, Eye, Users, CheckCircle, HelpCircle, XCircle, Clock, ArrowLeft } from "lucide-react";
+import { Mail, Trash2, Send, Eye, Users, CheckCircle, HelpCircle, XCircle, Clock, ArrowLeft, Heart } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { previewLinkUrl, shareUrl } from "@/lib/templates";
 
@@ -18,6 +18,7 @@ export default function Guests() {
   const [invite, setInvite] = useState(null);
   const [guests, setGuests] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  const [blessings, setBlessings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [newGuest, setNewGuest] = useState({ name: "", email: "" });
@@ -37,6 +38,8 @@ export default function Guests() {
       setInvite(invRes.data);
       setGuests(guestsRes.data);
       setAnalytics(analyticsRes.data);
+      // Blessings left on the invite's blessings wall (premium invites).
+      api.get(`/invitations/${id}/blessings`).then((r) => setBlessings(r.data)).catch(() => {});
       setEmailSubject(`You're invited: ${invRes.data.title || "Our celebration"}`);
     } catch {
       toast.error("Could not load invitation data");
@@ -242,6 +245,38 @@ export default function Guests() {
                 Emails include your invitation background, title and a big CTA button linking to the public view.
               </p>
             </div>
+
+            {blessings.length > 0 && (
+              <div className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="owner-blessings">
+                <span className="chip-label flex items-center gap-2"><Heart className="h-3.5 w-3.5 text-[#D97757]" /> Blessings ({blessings.length})</span>
+                <ul className="mt-3 max-h-80 space-y-3 overflow-y-auto pr-1 text-sm">
+                  {blessings.map((b) => (
+                    <li key={b.id} className="group flex items-start gap-2 rounded-lg bg-stone-50 p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-stone-700">“{b.message}”</p>
+                        <p className="mt-1 text-xs text-stone-500">— {b.name}</p>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          try {
+                            await api.delete(`/invitations/${id}/blessings/${b.id}`);
+                            setBlessings((l) => l.filter((x) => x.id !== b.id));
+                            toast.success("Blessing removed");
+                          } catch {
+                            toast.error("Could not remove it");
+                          }
+                        }}
+                        className="rounded-full p-1.5 text-stone-400 hover:bg-white hover:text-red-600"
+                        aria-label={`Remove blessing from ${b.name}`}
+                        data-testid="owner-blessing-delete"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="rounded-2xl border border-stone-200 bg-white p-6">
               <span className="chip-label">RSVP breakdown</span>

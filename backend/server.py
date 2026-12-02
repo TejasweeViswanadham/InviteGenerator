@@ -25,6 +25,7 @@ import os
 import re
 import time
 import uuid
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -432,7 +433,7 @@ def _hash_ip(ip: str) -> str:
 async def public_invite(share_id: str, request: Request):
     doc = await db.invitations.find_one(
         {"share_id": share_id},
-        {"_id": 0, "user_id": 0, "guests": 0, "views": 0},
+        {"_id": 0, "user_id": 0, "guests": 0, "views": 0, "blessings": 0},
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Invitation not found")
@@ -501,8 +502,13 @@ def _og_image(url: str) -> str:
     return url
 
 
+def _guest_name(to: Optional[str]) -> str:
+    """Name from a personal link (?to=Ravi Uncle & family), tidied and capped."""
+    return " ".join((to or "").split())[:80]
+
+
 @api_router.get("/s/{share_id}", response_class=HTMLResponse)
-async def share_link(share_id: str):
+async def share_link(share_id: str, to: Optional[str] = Query(None)):
     inv = await db.invitations.find_one(
         {"share_id": share_id},
         {"_id": 0, "title": 1, "hosts": 1, "date_text": 1, "time_text": 1, "venue": 1,
@@ -510,10 +516,13 @@ async def share_link(share_id: str):
     )
     if not inv:
         raise HTTPException(status_code=404, detail="Invitation not found")
-    target = f"{APP_PUBLIC_BASE}/i/{share_id}"
+    guest = _guest_name(to)
+    # Personal links carry the guest's name through to the invite page.
+    target = f"{APP_PUBLIC_BASE}/i/{share_id}" + (f"?to={quote(guest)}" if guest else "")
     title = inv.get("title") or "You're invited"
     details = [inv.get(k, "").strip() for k in ("date_text", "time_text", "venue")]
-    description = " · ".join(["You're invited"] + [d for d in details if d])
+    greeting = f"Dear {guest}, you're invited" if guest else "You're invited"
+    description = " · ".join([greeting] + [d for d in details if d])
     image = inv.get("preview_image") or ""
     if not image and str(inv.get("background_url", "")).startswith("http"):
         image = inv["background_url"]
@@ -546,6 +555,64 @@ async def share_link(share_id: str):
 </body></html>"""
     # Short cache so edits show up; the ?v= in shared links busts app caches.
     return HTMLResponse(page, headers={"Cache-Control": "public, max-age=300"})
+
+
+# --- Blessings wall --------------------------------------------------------
+# Guests leave short wishes on a premium invite; the host can remove any.
+class BlessingIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    message: str = Field(min_length=1, max_length=300)
+
+
+MAX_BLESSINGS = 500
+
+
+@api_router.get("/public/{share_id}/blessings")
+async def list_blessings(share_id: str):
+    doc = await db.invitations.find_one({"share_id": share_id}, {"_id": 0, "blessings": 1})
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    items = list(reversed(doc.get("blessings") or []))[:100]
+    return [{k: b.get(k) for k in ("id", "name", "message", "created_at")} for b in items]
+
+
+@api_router.post("/public/{share_id}/blessings")
+async def add_blessing(share_id: str, body: BlessingIn):
+    name = " ".join(body.name.split())
+    message = " ".join(body.message.split())
+    if not name or not message:
+        raise HTTPException(status_code=422, detail="Please add your name and a message.")
+    doc = await db.invitations.find_one({"share_id": share_id}, {"_id": 0, "blessings": {"$slice": -20}})
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    # Ignore an exact repeat (double taps, refreshes).
+    if any(b.get("name") == name and b.get("message") == message for b in doc.get("blessings") or []):
+        raise HTTPException(status_code=409, detail="You've already shared this blessing.")
+    item = {"id": uuid.uuid4().hex[:10], "name": name, "message": message, "created_at": _now_iso()}
+    await db.invitations.update_one(
+        {"share_id": share_id},
+        {"$push": {"blessings": {"$each": [item], "$slice": -MAX_BLESSINGS}}},
+    )
+    return item
+
+
+@api_router.get("/invitations/{inv_id}/blessings")
+async def owner_blessings(inv_id: str, user: dict = Depends(get_current_user)):
+    doc = await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0, "blessings": 1})
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    return list(reversed(doc.get("blessings") or []))
+
+
+@api_router.delete("/invitations/{inv_id}/blessings/{blessing_id}")
+async def delete_blessing(inv_id: str, blessing_id: str, user: dict = Depends(get_current_user)):
+    res = await db.invitations.update_one(
+        {"id": inv_id, "user_id": user["id"]},
+        {"$pull": {"blessings": {"id": blessing_id}}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    return {"ok": True}
 
 
 @api_router.post("/public/{share_id}/rsvp")

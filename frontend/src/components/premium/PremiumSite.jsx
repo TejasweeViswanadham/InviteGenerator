@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { CalendarPlus, MapPin, Music, Share2, Volume2, VolumeX, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { MapPin, Music, Volume2, VolumeX, X } from "lucide-react";
 import EffectsLayer from "@/components/EffectsLayer";
 import { fileUrl } from "@/lib/templates";
 import { themeOf } from "@/lib/premium";
 import Opener, { OPENER_CSS } from "@/components/premium/Openers";
+import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/components/premium/Surprises";
 
 /**
  * "Sacred Vows" premium wedding website: sealed envelope -> hero card -> story ->
@@ -12,8 +13,11 @@ import Opener, { OPENER_CSS } from "@/components/premium/Openers";
  * `embedded` renders inside the editor's phone frame: overlays are absolute
  * instead of fixed, events are shown revealed, and music stays off.
  */
-export default function PremiumSite({ data, embedded = false, rsvpSlot = null, shareLink = "" }) {
-  const w = data.website || {};
+export default function PremiumSite({ data, embedded = false, rsvpSlot = null, shareLink = "", shareId = "", guestName = "" }) {
+  const site = data.website || {};
+  // With scratch-to-reveal on, the date stays hidden until guests scratch for it.
+  const w = site.scratch_date ? { ...site, date_line: "", hidden_date: true } : site;
+  const greeting = guestName ? `Dear ${guestName},` : "";
   const t = themeOf(data.theme);
   const [opened, setOpened] = useState(false);
   // Animated openers (doors, diya…) stay on screen while they animate open.
@@ -56,17 +60,18 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS + OPENER_CSS}</style>
+      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
       {opener === "envelope" ? (
-        !opened && <EnvelopeScreen w={w} pos={pos} onOpen={open} embedded={embedded} />
+        !opened && <EnvelopeScreen w={w} pos={pos} onOpen={open} embedded={embedded} greeting={greeting} />
       ) : (
         !introDone && (
           <Opener
             kind={opener}
-            w={{ ...w, date_label: shortDate(w.countdown_at), city: placeShort(w) }}
+            w={{ ...w, date_label: w.hidden_date ? "" : shortDate(w.countdown_at), city: placeShort(w) }}
+            greeting={greeting}
             pos={pos}
             onStart={open}
             onDone={() => setIntroDone(true)}
@@ -76,6 +81,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
 
       <main className={`relative mx-auto max-w-[640px] px-4 pb-28 pt-6 ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
         <HeroCard w={w} />
+        {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} />}
         <Story w={w} />
         <Events w={w} revealAll={embedded} />
         <Venue v={w.venue || {}} embedded={embedded} />
@@ -83,6 +89,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
         <Gallery images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
         {rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
+        {site.blessings_wall !== false && <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />}
         <Blessings w={w} />
       </main>
 
@@ -117,7 +124,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
 
 // ---------------------------------------------------------------------------
 
-function EnvelopeScreen({ w, pos, onOpen, embedded }) {
+function EnvelopeScreen({ w, pos, onOpen, embedded, greeting }) {
   return (
     <div className={`${pos} inset-0 z-50 flex flex-col items-center overflow-y-auto`} style={{ background: "var(--paper)" }}>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
@@ -125,6 +132,7 @@ function EnvelopeScreen({ w, pos, onOpen, embedded }) {
       <div className="relative h-16 w-full shrink-0" style={{ background: "var(--p)", clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
       <div className="relative mx-4 -mt-2 w-full max-w-[400px] rounded-sm bg-white px-6 pb-8 pt-4 text-center shadow-2xl">
         <Ticks />
+        {greeting && <div className="ps-script mt-3 text-3xl" style={{ color: "var(--p)" }} data-testid="premium-greeting">{greeting}</div>}
         <div className="ps-invocation mt-4">{w.invocation}</div>
         <div className="mt-2 text-sm italic opacity-70">The wedding invitation of</div>
         <div className="mx-auto mt-5 overflow-hidden rounded-md border-2" style={{ borderColor: "var(--g)" }}>
@@ -141,7 +149,7 @@ function EnvelopeScreen({ w, pos, onOpen, embedded }) {
         </div>
         <Divider />
         <div className="text-xs font-semibold uppercase tracking-[0.25em]" style={{ color: "var(--g)" }}>
-          {[shortDate(w.countdown_at), placeShort(w)].filter(Boolean).join(" · ")}
+          {[w.hidden_date ? "" : shortDate(w.countdown_at), placeShort(w)].filter(Boolean).join(" · ")}
         </div>
         <button onClick={onOpen} className="ps-seal mx-auto mt-6" aria-label="Open invitation" data-testid="premium-seal-btn">
           {w.seal_symbol || "♥"}
@@ -174,6 +182,7 @@ function HeroCard({ w }) {
       <div className="my-1 text-sm italic text-white/80">— weds —</div>
       <div className="text-3xl font-medium sm:text-4xl" style={{ color: "var(--gl)" }}>{w.groom}</div>
       {w.date_line && <div className="mt-5 text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--gl)" }}>{w.date_line}</div>}
+      {w.hidden_date && <div className="mt-5 text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--gl)" }}>✦ Scratch below to reveal the date ✦</div>}
       {w.time_line && <div className="mt-2 text-base italic text-white/90">{w.time_line}</div>}
       {w.extra_line && <div className="mt-2 text-xs font-semibold uppercase tracking-[0.25em]" style={{ color: "var(--gl)" }}>{w.extra_line}</div>}
       <Divider light />
@@ -295,20 +304,6 @@ function Venue({ v, embedded }) {
 }
 
 function Countdown({ w, title, shareLink }) {
-  const target = parseWhen(w.countdown_at);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  if (!target) return null;
-  const left = Math.max(0, target.getTime() - now);
-  const parts = [
-    ["Days", Math.floor(left / 864e5)],
-    ["Hrs", Math.floor(left / 36e5) % 24],
-    ["Min", Math.floor(left / 6e4) % 60],
-    ["Sec", Math.floor(left / 1e3) % 60],
-  ];
   const share = async () => {
     const url = shareLink || window.location.href;
     try {
@@ -319,29 +314,16 @@ function Countdown({ w, title, shareLink }) {
       }
     } catch {}
   };
+  const v = w.venue || {};
+  const place = v.map_query || [v.name, v.address].filter(Boolean).join(", ");
+  const directionsUrl = place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : "";
   return (
-    <section className="mt-16 text-center">
-      <div className="flex items-center justify-center gap-2">
-        {parts.map(([k, n], i) => (
-          <div key={k} className="flex items-center gap-2">
-            <div className="ps-card w-16 py-2">
-              <div className="text-2xl font-semibold" style={{ color: "var(--p)" }}>{String(n).padStart(2, "0")}</div>
-              <div className="ps-eyebrow !text-[9px]">{k}</div>
-            </div>
-            {i < 3 && <span style={{ color: "var(--g)" }}>:</span>}
-          </div>
-        ))}
-      </div>
-      <div className="mt-8"><SectionHead eyebrow="Save the date" title="We'd Love Your Presence" /></div>
-      <div className="mx-auto flex max-w-sm flex-col gap-3">
-        <button className="ps-btn justify-center" onClick={() => downloadIcs(w, title)} data-testid="premium-calendar-btn">
-          <CalendarPlus className="h-4 w-4" /> Add to calendar
-        </button>
-        <button className="ps-btn ps-btn-outline justify-center" onClick={share} data-testid="premium-share-btn">
-          <Share2 className="h-4 w-4" /> Share invitation
-        </button>
-      </div>
-    </section>
+    <FlipClock
+      target={parseWhen(w.countdown_at)}
+      onCalendar={() => downloadIcs(w, title)}
+      onShare={share}
+      directionsUrl={directionsUrl}
+    />
   );
 }
 

@@ -1949,6 +1949,19 @@ export function previewLinkUrl(shareId, version) {
   return `${process.env.REACT_APP_BACKEND_URL}/api/s/${shareId}?v=${version}`;
 }
 
+// Personal link for one guest: the invite greets them by name ("Dear Ravi Uncle").
+export function personalLink(url, name) {
+  const clean = (name || "").split(/\s+/).filter(Boolean).join(" ").slice(0, 80);
+  if (!url || !clean) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}to=${encodeURIComponent(clean)}`;
+}
+
+// Guest name from the current page's ?to= (personal links), tidied and capped.
+export function guestNameFromUrl() {
+  const raw = new URLSearchParams(window.location.search).get("to") || "";
+  return raw.split(/\s+/).filter(Boolean).join(" ").slice(0, 80);
+}
+
 // Build a full file URL usable by <img>/<audio> for a stored file path
 export function fileUrl(pathOrUrl) {
   if (!pathOrUrl) return "";

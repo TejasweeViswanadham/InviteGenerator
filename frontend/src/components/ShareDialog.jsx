@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Download, Eye, Loader2, Mail, MessageCircle, Share2, Users } from "lucide-react";
+import { ChevronDown, Copy, Download, Eye, Loader2, Mail, MessageCircle, Share2, UserRound, Users } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { personalLink } from "@/lib/templates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,7 +45,7 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-2xl">
+      <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Share your invitation</DialogTitle>
           <DialogDescription>Your latest changes are saved. Guests open this link on any phone or computer.</DialogDescription>
@@ -86,6 +88,8 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
           ) : null}
         </div>
 
+        <PersonalLinks url={url} title={title} ready={ready} />
+
         <Link to={`/invite/${invitationId}/guests`}
           className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm hover:border-[#D97757]">
           <Users className="h-5 w-5 text-[#D97757]" />
@@ -96,5 +100,64 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
         </Link>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// One link per guest: the invite opens with "Dear <name>". Hosts paste names
+// (one per line) and send each guest their own link.
+function PersonalLinks({ url, title, ready }) {
+  const [open, setOpen] = useState(false);
+  const [names, setNames] = useState("");
+  const list = [...new Set(names.split("\n").map((n) => n.split(/\s+/).filter(Boolean).join(" ")).filter(Boolean))].slice(0, 300);
+  const message = (name) => `Dear ${name}, you're invited! ${title ? `${title} — ` : ""}${personalLink(url, name)}`;
+  const copy = async (text, note) => {
+    try { await navigator.clipboard.writeText(text); toast.success(note); } catch { window.prompt("Copy:", text); }
+  };
+  return (
+    <div className="rounded-xl border border-stone-200" data-testid="personal-links">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 p-3 text-left text-sm">
+        <UserRound className="h-5 w-5 text-[#D97757]" />
+        <span className="flex-1">
+          <span className="block font-medium">Personal links for each guest</span>
+          <span className="text-xs text-stone-500">The invite opens with “Dear Ravi Uncle &amp; family”</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 text-stone-400 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-stone-200 p-3">
+          <Textarea
+            rows={4}
+            value={names}
+            onChange={(e) => setNames(e.target.value)}
+            placeholder={"One name per line, e.g.\nRavi Uncle & family\nPriya Akka\nThe Sharma family"}
+            className="text-sm"
+            data-testid="personal-links-names"
+          />
+          {list.length > 0 && (
+            <>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {list.map((name) => (
+                  <div key={name} className="flex items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5" data-testid="personal-link-row">
+                    <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                    <button disabled={!ready} onClick={() => copy(personalLink(url, name), `Link for ${name} copied`)}
+                      className="rounded-full p-1.5 text-stone-500 hover:bg-white hover:text-[#D97757] disabled:opacity-40" aria-label={`Copy link for ${name}`}>
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(message(name))}`} target="_blank" rel="noreferrer"
+                      className={`rounded-full p-1.5 text-[#128C7E] hover:bg-white ${ready ? "" : "pointer-events-none opacity-40"}`} aria-label={`Send to ${name} on WhatsApp`}>
+                      <MessageCircle className="h-4 w-4" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+              <Button variant="outline" disabled={!ready} className="w-full rounded-full text-xs"
+                onClick={() => copy(list.map((n) => `${n}: ${personalLink(url, n)}`).join("\n"), `${list.length} links copied`)}>
+                <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy all {list.length} links
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
