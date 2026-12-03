@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { getAnalyticsConsent, hasAnalyticsConfigured, setAnalyticsConsent } from "@/lib/analytics";
 
+// Guests opening an invitation (and clients reviewing one) should only see the
+// invite, so the banner stays off those pages.
+const GUEST_PAGES = /^\/(i|client-review)\//;
+
 export default function AnalyticsConsentBanner() {
+  const { pathname } = useLocation();
   const [consent, setConsent] = useState("unknown");
 
   useEffect(() => {
     setConsent(getAnalyticsConsent());
   }, []);
 
-  if (!hasAnalyticsConfigured() || consent !== "unknown") return null;
+  if (!hasAnalyticsConfigured() || consent !== "unknown" || GUEST_PAGES.test(pathname)) return null;
 
   return (
     <div className="fixed inset-x-4 bottom-4 z-[100] mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl sm:flex-row sm:items-center sm:justify-between">
