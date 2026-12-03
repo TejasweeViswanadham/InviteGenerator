@@ -51,18 +51,18 @@ export function FlipClock({ target, onCalendar, onShare, directionsUrl }) {
       {left === 0 ? (
         <div className="ps-script mt-4 text-5xl" style={{ color: "var(--p)" }}>Today is the day!</div>
       ) : (
-        <div className="mt-5 flex items-start justify-center gap-2 sm:gap-3">
-          {units.map(([label, n], i) => (
-            <div key={label} className="flex items-start gap-2 sm:gap-3">
-              <div>
-                <div className="flex gap-1">
-                  {String(n).padStart(2, "0").split("").map((d, k) => <FlipDigit key={k} value={d} />)}
+        <div className="fc-row mt-5" style={{ gridTemplateColumns: units.map(([, n]) => `${Math.max(2, String(n).length)}fr`).join(" ") }}>
+          {units.map(([label, n]) => {
+            const digits = String(n).padStart(2, "0").split("");
+            return (
+              <div key={label} className="fc-unit" style={{ "--n": digits.length }}>
+                <div className="fc-digits">
+                  {digits.map((d, k) => <FlipDigit key={k} value={d} />)}
                 </div>
-                <div className="ps-eyebrow mt-2 !text-[9px]">{label}</div>
+                <div className="ps-eyebrow mt-2 !text-[9px] !tracking-[.18em]">{label}</div>
               </div>
-              {i < 3 && <div className="fc-colon">:</div>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="mx-auto mt-8 grid max-w-sm grid-cols-1 gap-3">
@@ -287,19 +287,21 @@ export function BlessingsWall({ shareId, embedded, guestName = "" }) {
 }
 
 export const SURPRISES_CSS = `
-.fc-card{ position:relative; width:34px; height:50px; perspective:300px; font-family:'Outfit',sans-serif; font-weight:600; font-size:30px; color:var(--gl); }
+.fc-row{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:clamp(6px, 2.5vw, 14px); max-width:400px; margin-left:auto; margin-right:auto; }
+.fc-unit{ container-type:inline-size; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; }
+.fc-digits{ display:flex; justify-content:center; gap:3px; }
+.fc-card{ --w: min(38px, calc((100cqw - (var(--n, 2) - 1) * 3px) / var(--n, 2))); position:relative; width:var(--w); height:calc(var(--w) * 1.42); perspective:300px; font-family:'Outfit',sans-serif; font-weight:600; font-size:calc(var(--w) * .82); line-height:1; color:var(--gl); flex:none; }
 .fc-half{ position:absolute; left:0; right:0; height:50%; overflow:hidden; background:var(--p); }
 .fc-half span{ position:absolute; left:0; right:0; height:200%; display:flex; align-items:center; justify-content:center; }
-.fc-top{ top:0; border-radius:6px 6px 0 0; background: linear-gradient(var(--pd), var(--p)); border-bottom:1px solid rgba(0,0,0,.35); }
+.fc-top{ top:0; border-radius:5px 5px 0 0; background: linear-gradient(var(--pd), var(--p)); border-bottom:1px solid rgba(0,0,0,.35); }
 .fc-top span{ top:0; }
-.fc-bottom{ bottom:0; border-radius:0 0 6px 6px; }
+.fc-bottom{ bottom:0; border-radius:0 0 5px 5px; }
 .fc-bottom span{ bottom:0; }
 .fc-flap-top{ transform-origin: bottom; animation: fc-down-top .3s ease-in forwards; z-index:2; }
 .fc-flap-bottom{ transform-origin: top; transform: rotateX(90deg); animation: fc-down-bottom .3s ease-out .3s forwards; z-index:2; }
 @keyframes fc-down-top{ to{ transform: rotateX(-90deg); } }
 @keyframes fc-down-bottom{ to{ transform: rotateX(0deg); } }
 .fc-card::after{ content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(0,0,0,.25); z-index:3; }
-.fc-colon{ font-size:28px; line-height:50px; color:var(--g); }
 .sc-coin{ position:relative; border-radius:50%; background:#fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 50%, transparent), 0 8px 18px rgba(0,0,0,.18); touch-action:none; }
 .sc-value{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:50%; background: radial-gradient(circle, #fff, var(--paper)); }
 .sc-cover{ position:absolute; inset:0; border-radius:50%; cursor:grab; transition: opacity .5s ease, transform .5s ease; }

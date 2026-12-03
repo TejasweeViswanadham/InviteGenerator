@@ -476,7 +476,8 @@ const PREMIUM_CSS = `
 .ps-reveal{ position:relative; overflow:hidden; }
 .ps-pop{ animation: ps-pop .5s ease; }
 @keyframes ps-pop{ from{ opacity:0; transform:scale(.96);} to{ opacity:1; transform:none;} }
-.ps-btn{ align-items:center; gap:.5rem; border-radius:9999px; padding:.75rem 1.4rem; font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:.2em; text-transform:uppercase;
+.ps-btn svg{ flex:none; }
+.ps-btn{ align-items:center; gap:.5rem; border-radius:9999px; padding:.75rem clamp(.8rem, 4vw, 1.4rem); font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:.2em; text-transform:uppercase;
   background:var(--p); color:var(--gl); border:1px solid var(--p); display:inline-flex; }
 .ps-btn:hover{ background:var(--pd); }
 .ps-btn-outline{ background:#fff; color:var(--p); border-color:var(--g); }
