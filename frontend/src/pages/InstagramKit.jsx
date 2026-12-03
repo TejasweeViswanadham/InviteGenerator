@@ -12,7 +12,8 @@ import ReelStudio from "@/components/ReelStudio";
 // Artwork that ships with the site (public/backgrounds/<path>.jpg).
 const art = (path) => appAssetPath(`/backgrounds/${path}.jpg`);
 const SITE = () => `${window.location.origin}${appBasePath()}`;
-const bioLink = () => `${SITE()}/?utm_source=instagram&utm_medium=social&utm_campaign=launch_kit`;
+// Bio link opens "Our work", where families can see real invites and order one.
+const bioLink = () => `${SITE()}/our-work?utm_source=instagram&utm_medium=social&utm_campaign=launch_kit`;
 
 const CAPTIONS = [
   { tag: "Order", text: "Your wedding invite, designed for you 💌 Tell us your names, Muhurtham and venue — we design a beautiful invite card or a full wedding website, in your language. DM us “INVITE” to start." },

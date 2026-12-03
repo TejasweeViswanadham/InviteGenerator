@@ -149,6 +149,10 @@ export default function Templates() {
               Every template is a starting point. Change anything — text, colors, background, layout.
               {!isSignedIn() && <span className="font-medium text-stone-800"> No sign-up needed to start.</span>}
             </p>
+            <p className="mt-2 text-sm text-stone-600">
+              Rather have us design it?{" "}
+              <a href={`${process.env.PUBLIC_URL || ""}/order`} onClick={(e) => { e.preventDefault(); navigate("/order"); }} className="font-medium text-[#B85C3E] underline" data-testid="templates-order-link">Get it designed for you →</a>
+            </p>
           </div>
           <Button
             variant="outline"
@@ -386,7 +390,7 @@ function ChipRow({ label, items, value, onChange, testid }) {
 }
 
 // Mock of the premium site's sealed-envelope opening, in the template's theme.
-function PremiumCardPreview({ tpl }) {
+export function PremiumCardPreview({ tpl }) {
   const t = themeOf(tpl.theme);
   const w = tpl.data.website || {};
   const first = firstName;

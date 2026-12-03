@@ -70,6 +70,15 @@ RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "onboarding@resend.dev")
 APP_NAME = os.environ.get("APP_NAME", "invitecraft")
 APP_PUBLIC_BASE = os.environ.get("APP_PUBLIC_BASE", "").rstrip("/")
+# The studio owner (InviteCraft's designer) receives design orders and picks
+# which invitations appear on the public "Our work" page. Comma-separated emails.
+STUDIO_OWNER_EMAILS = {
+    e.strip().lower() for e in os.environ.get("STUDIO_OWNER_EMAIL", "").split(",") if e.strip()
+}
+
+
+def _is_studio_owner(email: Optional[str]) -> bool:
+    return bool(email) and email.lower() in STUDIO_OWNER_EMAILS
 
 app = FastAPI(title="InviteCraft API")
 api_router = APIRouter(prefix="/api")
@@ -216,6 +225,8 @@ class Invitation(InvitationBase):
     # POST /invitations/{id}/preview, so autosave can't overwrite it.
     preview_image: str = ""
     preview_version: str = ""
+    # Studio portfolio ("Our work"): { show, label, updated_at }.
+    portfolio: Dict[str, Any] = Field(default_factory=dict)
 
 
 class AITextRequest(BaseModel):
@@ -330,7 +341,8 @@ async def register(req: RegisterRequest):
     })
     return AuthResponse(
         token=create_token(user_id, req.email.lower()),
-        user={"id": user_id, "email": req.email.lower(), "name": req.name},
+        user={"id": user_id, "email": req.email.lower(), "name": req.name,
+              "studio_owner": _is_studio_owner(req.email)},
     )
 
 
@@ -341,13 +353,14 @@ async def login(req: LoginRequest):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     return AuthResponse(
         token=create_token(user["id"], user["email"]),
-        user={"id": user["id"], "email": user["email"], "name": user["name"]},
+        user={"id": user["id"], "email": user["email"], "name": user["name"],
+              "studio_owner": _is_studio_owner(user["email"])},
     )
 
 
 @api_router.get("/auth/me")
 async def me(user: dict = Depends(get_current_user)):
-    return user
+    return {**user, "studio_owner": _is_studio_owner(user.get("email"))}
 
 
 # --------------------------------------------------------------------------
@@ -1610,6 +1623,182 @@ async def growth_event(body: GrowthEventIn, authorization: Optional[str] = Heade
         upsert=True,
     )
     return {"ok": True}
+
+
+# --------------------------------------------------------------------------
+# 13. Studio: design orders and the "Our work" portfolio
+# --------------------------------------------------------------------------
+# Families ask the studio to design their invite (POST /orders); each request
+# becomes a client workspace for the studio owner. The owner chooses which
+# invitations appear publicly on "Our work", with phone numbers hidden.
+ORDER_PACKAGES = {"ready": "Ready design", "website": "Premium website", "signature": "Signature"}
+ORDER_STATUSES = ("new", "talking", "designing", "delivered")
+_PHONE_RE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
+
+
+class OrderIn(BaseModel):
+    package: str = Field(pattern="^(ready|website|signature)$")
+    names: str = Field(min_length=1, max_length=120)
+    date: str = Field(default="", max_length=80)
+    functions: List[str] = Field(default_factory=list, max_length=12)
+    language: str = Field(default="", max_length=30)
+    style: str = Field(default="", max_length=80)
+    style_label: str = Field(default="", max_length=120)
+    city: str = Field(default="", max_length=80)
+    notes: str = Field(default="", max_length=1500)
+    whatsapp: str = Field(min_length=6, max_length=24)
+    email: Optional[str] = Field(default="", max_length=200)
+    # Honeypot: hidden from people; bots fill it in.
+    website: str = Field(default="", max_length=200)
+
+
+class OrderStatusIn(BaseModel):
+    status: str = Field(pattern="^(new|talking|designing|delivered)$")
+
+
+class PortfolioIn(BaseModel):
+    show: bool
+    label: str = Field(default="", max_length=80)
+
+
+async def _studio_owner_ids() -> List[str]:
+    if not STUDIO_OWNER_EMAILS:
+        return []
+    users = await db.users.find({"email": {"$in": list(STUDIO_OWNER_EMAILS)}}, {"_id": 0, "id": 1}).to_list(10)
+    return [u["id"] for u in users]
+
+
+def _clip(v: str, n: int) -> str:
+    return " ".join((v or "").split())[:n]
+
+
+@api_router.post("/orders")
+async def create_order(body: OrderIn, request: Request):
+    if body.website:  # bot
+        return {"ok": True, "reference": uuid.uuid4().hex[:6].upper()}
+    owners = await _studio_owner_ids()
+    if not owners:
+        raise HTTPException(status_code=503, detail="Online ordering isn't open yet. Please message us on Instagram.")
+    phone = re.sub(r"\D", "", body.whatsapp)
+    if not 8 <= len(phone) <= 15:
+        raise HTTPException(status_code=422, detail="Please enter a valid WhatsApp number.")
+    ip = _hash_ip(request.client.host if request.client else "")
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    if await db.workspaces.count_documents({"order.ip_hash": ip, "created_at": {"$gte": since}}) >= 5:
+        raise HTTPException(status_code=429, detail="Too many requests. Please try again later or message us on Instagram.")
+    names = _clip(body.names, 120)
+    pkg = ORDER_PACKAGES[body.package]
+    functions = [_clip(f, 40) for f in body.functions if _clip(f, 40)]
+    ref = uuid.uuid4().hex[:6].upper()
+    order = {
+        "reference": ref,
+        "package": body.package,
+        "date": _clip(body.date, 80),
+        "functions": functions,
+        "language": _clip(body.language, 30),
+        "style": _clip(body.style, 80),
+        "style_label": _clip(body.style_label, 120),
+        "city": _clip(body.city, 80),
+        "notes": (body.notes or "").strip()[:1500],
+        "whatsapp": phone,
+        "status": "new",
+        "ip_hash": ip,
+    }
+    now = _now_iso()
+    await db.workspaces.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": owners[0],
+        "name": f"{names} · {pkg}",
+        "client_name": names,
+        "client_email": (body.email or "").strip()[:200],
+        "notes": order["notes"],
+        "invitation_ids": [],
+        "review_token": uuid.uuid4().hex,
+        "feedback": [],
+        "archived": False,
+        "order": order,
+        "created_at": now,
+        "updated_at": now,
+    })
+    return {"ok": True, "reference": ref}
+
+
+@api_router.patch("/workspaces/{ws_id}/order-status")
+async def set_order_status(ws_id: str, body: OrderStatusIn, user: dict = Depends(get_current_user)):
+    ws = await _owned_workspace(ws_id, user)
+    if not ws.get("order"):
+        raise HTTPException(status_code=400, detail="This workspace isn't an order")
+    await db.workspaces.update_one({"id": ws_id}, {"$set": {"order.status": body.status, "updated_at": _now_iso()}})
+    return {"ok": True, "status": body.status}
+
+
+def _hide_phone(m: "re.Match") -> str:
+    # Only real phone numbers (10+ digits); dates and times are left alone.
+    return "" if len(re.sub(r"\D", "", m.group(0))) >= 10 else m.group(0)
+
+
+def _scrub(value):
+    """Hide phone numbers anywhere in an invitation shown publicly (links untouched)."""
+    if isinstance(value, str):
+        if "/" in value or value.startswith("data:"):
+            return value
+        out = _PHONE_RE.sub(_hide_phone, value)
+        if out == value:
+            return value
+        # Tidy what's left around a removed number ("Call  for details", "Rao family ·").
+        return re.sub(r"\s{2,}", " ", out).strip().strip("·,:|-–").strip()
+    if isinstance(value, list):
+        return [_scrub(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub(v) for k, v in value.items()}
+    return value
+
+
+_PORTFOLIO_HIDDEN = {"_id": 0, "user_id": 0, "guests": 0, "views": 0, "blessings": 0, "share_id": 0,
+                     "preview_image": 0, "preview_version": 0}
+
+
+def _portfolio_item(doc: dict) -> dict:
+    doc = _scrub(doc)
+    doc["rsvp"] = ""
+    if isinstance(doc.get("website"), dict):
+        doc["website"]["blessings_wall"] = False
+    doc.setdefault("photos", [])
+    doc.setdefault("effects", [])
+    return doc
+
+
+@api_router.patch("/invitations/{inv_id}/portfolio")
+async def set_portfolio(inv_id: str, body: PortfolioIn, user: dict = Depends(get_current_user)):
+    if not _is_studio_owner(user.get("email")):
+        raise HTTPException(status_code=403, detail="Only the studio account can manage Our work")
+    if not await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    portfolio = {"show": body.show, "label": _clip(body.label, 80), "updated_at": _now_iso()}
+    await db.invitations.update_one({"id": inv_id}, {"$set": {"portfolio": portfolio}})
+    return portfolio
+
+
+@api_router.get("/portfolio")
+async def list_portfolio():
+    owners = await _studio_owner_ids()
+    if not owners:
+        return []
+    docs = await db.invitations.find(
+        {"user_id": {"$in": owners}, "portfolio.show": True}, _PORTFOLIO_HIDDEN
+    ).sort("portfolio.updated_at", -1).to_list(60)
+    return [_portfolio_item(d) for d in docs]
+
+
+@api_router.get("/portfolio/{inv_id}")
+async def get_portfolio_item(inv_id: str):
+    owners = await _studio_owner_ids()
+    doc = await db.invitations.find_one(
+        {"id": inv_id, "user_id": {"$in": owners}, "portfolio.show": True}, _PORTFOLIO_HIDDEN
+    ) if owners else None
+    if not doc:
+        raise HTTPException(status_code=404, detail="Not found")
+    return _portfolio_item(doc)
 
 
 async def _ensure_indexes():

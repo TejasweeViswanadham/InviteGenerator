@@ -4,7 +4,7 @@ import Nav from "@/components/Nav";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Plus, Trash2, ExternalLink, Pencil, History } from "lucide-react";
+import { Plus, Trash2, ExternalLink, Pencil, History, Star } from "lucide-react";
 import { EVENT_TYPES, shareUrl } from "@/lib/templates";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth.jsx";
@@ -31,6 +31,24 @@ export default function Dashboard() {
   useEffect(() => {
     load();
   }, []);
+
+  // Studio account only: show or hide an invitation on the public "Our work" page.
+  const togglePortfolio = async (inv) => {
+    const show = !inv.portfolio?.show;
+    let label = inv.portfolio?.label || "";
+    if (show) {
+      const typed = window.prompt("Label shown on Our work (e.g. “Telugu wedding · Hyderabad”). Check the family is happy for it to be shown.", label || inv.title || "");
+      if (typed === null) return;
+      label = typed.trim();
+    }
+    try {
+      const { data } = await api.patch(`/invitations/${inv.id}/portfolio`, { show, label });
+      setItems((prev) => prev.map((x) => (x.id === inv.id ? { ...x, portfolio: data } : x)));
+      toast.success(show ? "Added to Our work" : "Removed from Our work");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Could not update Our work");
+    }
+  };
 
   const handleDelete = async (id) => {
     try {
@@ -102,6 +120,17 @@ export default function Dashboard() {
                       Updated {new Date(it.updated_at).toLocaleDateString()}
                     </div>
                     <div className="flex gap-2">
+                      {user?.studio_owner && (
+                        <button
+                          onClick={() => togglePortfolio(it)}
+                          className={`rounded-full p-2 smooth hover:bg-stone-100 ${it.portfolio?.show ? "text-[#D97757]" : "text-stone-400 hover:text-[#D97757]"}`}
+                          data-testid={`invite-portfolio-${it.id}`}
+                          title={it.portfolio?.show ? "Shown on Our work — click to remove" : "Show on Our work"}
+                          aria-pressed={!!it.portfolio?.show}
+                        >
+                          <Star className="h-4 w-4" fill={it.portfolio?.show ? "currentColor" : "none"} />
+                        </button>
+                      )}
                       <a
                         href={shareUrl(it.share_id)}
                         target="_blank"

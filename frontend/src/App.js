@@ -20,6 +20,9 @@ import InstagramKit from "@/pages/InstagramKit";
 import QuickStart from "@/pages/QuickStart";
 import Workspaces from "@/pages/Workspaces";
 import ClientReview from "@/pages/ClientReview";
+import OrderPage from "@/pages/OrderPage";
+import OurWork from "@/pages/OurWork";
+import OurWorkView from "@/pages/OurWorkView";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -75,6 +78,9 @@ function AppShell() {
         <Route path="/instagram-kit" element={<InstagramKit />} />
         <Route path="/workspaces" element={<Protected><Workspaces /></Protected>} />
         <Route path="/client-review/:token" element={<ClientReview />} />
+        <Route path="/order" element={<OrderPage />} />
+        <Route path="/our-work" element={<OurWork />} />
+        <Route path="/our-work/:id" element={<OurWorkView />} />
         <Route path="/indian-wedding-invitations" element={<AudienceLanding page="indian" />} />
         <Route path="/telugu-wedding-invitations" element={<AudienceLanding page="telugu" />} />
         <Route path="/tamil-wedding-invitations" element={<AudienceLanding page="tamil" />} />
