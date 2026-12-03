@@ -256,22 +256,22 @@ function frame(ctx, c, imgs, t, list) {
     ctx.globalAlpha = a;
     if (card || hero) drawCardImage(ctx, card || hero, W / 2, 620, 520, a);
     const y = centered(ctx, c.names, 1150, `400 92px ${c.heading}`, light, 900, 1.1);
-    centered(ctx, c.cta, y + 40, "italic 52px 'Cormorant Garamond', serif", light, 860);
+    centered(ctx, c.promo ? "Want an invite like this?" : c.cta, y + 40, "italic 52px 'Cormorant Garamond', serif", light, 860);
     ctx.font = "600 30px 'Outfit', sans-serif";
     ctx.letterSpacing = "8px";
     ctx.fillStyle = c.gold;
-    ctx.fillText("LINK IN BIO · RSVP", W / 2, 1640);
+    ctx.fillText(c.promo ? "DM US “INVITE” · LINK IN BIO" : "LINK IN BIO · RSVP", W / 2, 1640);
     ctx.letterSpacing = "0px";
     ctx.font = "400 26px 'Outfit', sans-serif";
     ctx.fillStyle = light;
     ctx.globalAlpha = a * 0.7;
-    ctx.fillText("Made with InviteCraft", W / 2, 1720);
+    ctx.fillText(c.promo ? "Designed by InviteCraft" : "Made with InviteCraft", W / 2, 1720);
     ctx.globalAlpha = 1;
   }
 }
 
 // A soft generated melody (pad + chimes) used when the invite has no usable music.
-function playMelody(ac, out, seconds) {
+export function playMelody(ac, out, seconds) {
   const notes = [261.63, 329.63, 392, 493.88, 440, 392, 329.63, 293.66];
   const now = ac.currentTime;
   [130.81, 196, 261.63].forEach((f) => {
@@ -316,10 +316,11 @@ async function musicSource(ac, url) {
 /**
  * Records the Reel in real time (REEL_SECONDS). `cardDataUrl` is a snapshot
  * of a classic card (premium sites use their hero image). `onProgress` gets 0–1.
+ * `options.promo` swaps the guest call to action for a "DM us to order" ending.
  * Resolves { blob, ext, usedOwnMusic }.
  */
-export async function recordReel(data, cardDataUrl, onProgress = () => {}) {
-  const c = reelContent(data);
+export async function recordReel(data, cardDataUrl, onProgress = () => {}, options = {}) {
+  const c = { ...reelContent(data), promo: !!options.promo };
   await document.fonts?.ready;
   const [card, hero] = await Promise.all([loadImage(cardDataUrl), loadImage(c.image ? fileUrl(c.image) : "")]);
   const canvas = document.createElement("canvas");

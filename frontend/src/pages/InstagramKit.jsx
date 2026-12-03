@@ -7,19 +7,20 @@ import ScaledBox from "@/components/ScaledBox";
 import { Button } from "@/components/ui/button";
 import { appAssetPath, appBasePath } from "@/lib/appPath";
 import { trackEvent } from "@/lib/analytics";
+import ReelStudio from "@/components/ReelStudio";
 
-const art = (n) => appAssetPath(`/backgrounds/collections/${n}.jpg`);
+// Artwork that ships with the site (public/backgrounds/<path>.jpg).
+const art = (path) => appAssetPath(`/backgrounds/${path}.jpg`);
 const SITE = () => `${window.location.origin}${appBasePath()}`;
 const bioLink = () => `${SITE()}/?utm_source=instagram&utm_medium=social&utm_campaign=launch_kit`;
-const siteLabel = () => SITE().replace(/^https?:\/\//, "");
 
 const CAPTIONS = [
-  { tag: "Launch", text: "Your wedding invitation, beautifully made in 5 minutes. Pick a design, add your names, Muhurtham and venue — then share one link on WhatsApp and watch the RSVPs roll in. Link in bio." },
-  { tag: "Regional", text: "Bengali Alpona. Marathi Paithani. Punjabi Phulkari. Gujarati Bandhani. Kerala Kasavu. Mysore Silk. Our new regional wedding library celebrates the way your family says “shubh vivah”. Which one is yours?" },
-  { tag: "Languages", text: "Invitations in తెలుగు, தமிழ், हिन्दी and English — with the right blessings, fonts and family wording. Because Ammamma should be able to read it too." },
-  { tag: "RSVP", text: "No more “who's coming?” spreadsheets. Guests tap your invite, RSVP in seconds and you see every reply in one calm dashboard." },
-  { tag: "Celebrations", text: "Not just weddings: Diwali nights, graduations, birthdays, baby showers, Griha Pravesh and vow renewals. Beautiful invites for every reason to celebrate." },
-  { tag: "Professionals", text: "Wedding planners, photographers and designers: build client invites in a shared workspace, send them for review and launch on time. Made for the people who make weddings happen." },
+  { tag: "Order", text: "Your wedding invite, designed for you 💌 Tell us your names, Muhurtham and venue — we design a beautiful invite card or a full wedding website, in your language. DM us “INVITE” to start." },
+  { tag: "Website", text: "Not a PDF — a whole wedding website 💍 Temple-door opening, every function, live countdown, directions and one-tap RSVP. DM us “INVITE” and we'll design yours." },
+  { tag: "Languages", text: "Invitations in తెలుగు, தமிழ், हिन्दी and English — with the right blessings, fonts and family wording. Because Ammamma should be able to read it too. DM us “INVITE”." },
+  { tag: "RSVP", text: "No more “who's coming?” spreadsheets. Guests tap your invite, RSVP in seconds and you see every reply in one place. DM us “INVITE” to get yours." },
+  { tag: "Personal", text: "Every guest gets their own link: “Dear Lakshmi Aunty, you're invited.” A small touch your family will remember. DM us “INVITE” ✨" },
+  { tag: "Celebrations", text: "Not just weddings: engagements, Haldi, Sangeet, birthdays, baby showers, Griha Pravesh and anniversaries. Beautiful invites for every celebration — DM us “INVITE”." },
 ];
 
 const HASHTAGS = {
@@ -30,14 +31,15 @@ const HASHTAGS = {
 };
 
 const PLAN = [
-  ["Day 1", "Post the launch carousel and pin it. Add the bio link."],
-  ["Day 2", "Story: the 5-minute invite video, with a link sticker."],
-  ["Day 4", "Reel: scroll through the regional wedding library with trending audio."],
-  ["Day 6", "Story poll: “Which regional design is your family?”"],
-  ["Day 8", "Post: RSVP dashboard before/after."],
-  ["Day 10", "Collab post with one planner or photographer using Workspaces."],
-  ["Day 12", "Story: share a real (with permission) couple's invite."],
-  ["Day 14", "Post: celebrations collection — Diwali, birthdays, graduations."],
+  ["Day 1", "Reel: Design showcase. Pin it to your profile. Add the bio link."],
+  ["Day 2", "Story: the Launch Story with a link sticker."],
+  ["Day 3", "Reel: Website walkthrough (Royal Palace or Temple Heritage)."],
+  ["Day 5", "Reel: Before / after with a sample couple."],
+  ["Day 6", "Story poll: “Card or wedding website?”"],
+  ["Day 8", "Post: RSVP feed post. Reply to every DM within the hour."],
+  ["Day 10", "Reel: Website walkthrough in a different design."],
+  ["Day 12", "Reel: Customer invite (with the family's permission)."],
+  ["Day 14", "Reel: Design showcase with a new opening line. Repeat what got the most DMs."],
 ];
 
 function StoryLaunch() {
@@ -48,23 +50,23 @@ function StoryLaunch() {
         Your wedding invite, <em className="text-[#E8A27C]">in 5 minutes.</em>
       </h2>
       <div className="relative mt-24 h-[820px] w-full">
-        {["kerala-kasavu", "bengali-alpona", "punjabi-phulkari"].map((n, i) => (
+        {["samples/vishnu-lakshmi-2", "samples/kalyanam", "collections/mysore-silk"].map((n, i) => (
           <img key={n} src={art(n)} alt="" className="absolute top-0 w-[440px] rounded-[28px] shadow-2xl"
             style={{ left: 50 + i * 230, transform: `rotate(${(i - 1) * 8}deg) translateY(${i === 1 ? 0 : 60}px)`, zIndex: i === 1 ? 2 : 1 }} />
         ))}
       </div>
       <div className="mt-auto mb-[150px] rounded-full bg-[#E8A27C] px-14 py-6 text-[#1C1410]" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 36 }}>
-        Design yours · {siteLabel()}
+        DM us “INVITE” to order
       </div>
     </div>
   );
 }
 
 function StoryRegional() {
-  const names = [["bengali-alpona", "Bengali"], ["marathi-paithani", "Marathi"], ["punjabi-phulkari", "Punjabi"], ["gujarati-bandhani", "Gujarati"], ["kerala-kasavu", "Kerala"], ["mysore-silk", "Mysore"]];
+  const names = [["samples/kalyanam", "Telugu Kalyanam"], ["samples/shiv-parvati-2", "Tamil Thirumanam"], ["collections/mysore-silk", "Mysore Silk"], ["premium/palace-night-hero", "Palace Night"], ["premium/jasmine-brass-hero", "Temple Jasmine"], ["premium/garden-hero", "Watercolour Garden"]];
   return (
     <div className="flex h-full w-full flex-col bg-[#F6EFE4] px-[80px] pt-[150px] text-[#2A1C14]">
-      <div style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: "0.35em", fontSize: 28, color: "#B85C3E" }}>NEW · REGIONAL LIBRARY</div>
+      <div style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: "0.35em", fontSize: 28, color: "#B85C3E" }}>OUR DESIGNS</div>
       <h2 className="mt-6" style={{ fontFamily: "'Italiana', serif", fontSize: 110, lineHeight: 1.02 }}>Every family says “shubh vivah” differently.</h2>
       <div className="mt-14 grid grid-cols-3 gap-6">
         {names.map(([n, label]) => (
@@ -74,7 +76,7 @@ function StoryRegional() {
           </div>
         ))}
       </div>
-      <div className="mt-auto mb-[130px] text-center" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>Tap the link · {siteLabel()}</div>
+      <div className="mt-auto mb-[130px] text-center" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>DM us “INVITE” · link in bio</div>
     </div>
   );
 }
@@ -83,7 +85,7 @@ function PostRsvp() {
   const rows = ["Guests RSVP from WhatsApp in one tap", "See who's coming, live", "Personal links: “Dear Ravi Uncle”", "Telugu · Tamil · Hindi · English"];
   return (
     <div className="flex h-full w-full bg-[#FAF9F6] text-[#1A1A1A]">
-      <img src={art("marathi-paithani")} alt="" className="h-full w-[430px] object-cover" />
+      <img src={art("samples/vishnu-lakshmi-1")} alt="" className="h-full w-[430px] object-cover" />
       <div className="flex flex-1 flex-col justify-center px-[70px]">
         <div style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: "0.35em", fontSize: 24, color: "#D97757" }}>INVITECRAFT</div>
         <h2 className="mt-6" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 92, lineHeight: 1 }}>RSVPs, <em>sorted.</em></h2>
@@ -92,7 +94,7 @@ function PostRsvp() {
             <li key={r} className="flex items-start gap-4"><span className="mt-2 h-4 w-4 shrink-0 rounded-full bg-[#D97757]" />{r}</li>
           ))}
         </ul>
-        <div className="mt-14" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 28, color: "#6B6B6B" }}>Link in bio</div>
+        <div className="mt-14" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 28, color: "#6B6B6B" }}>DM us “INVITE” · link in bio</div>
       </div>
     </div>
   );
@@ -101,13 +103,13 @@ function PostRsvp() {
 function PostCelebrations() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#141A2E] text-[#FFF4DD]">
-      <img src={art("festive-diwali")} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+      <img src={art("samples/anniv-lanterns")} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1E] via-transparent to-[#0B0F1E]/60" />
       <div className="relative flex h-full flex-col justify-between p-[90px]">
         <div style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: "0.35em", fontSize: 26, color: "#F3C25B" }}>MORE REASONS TO CELEBRATE</div>
         <div>
-          <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 96, lineHeight: 1.05 }}>Diwali. Birthdays. Graduations. Griha Pravesh.</h2>
-          <div className="mt-8" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>Beautiful invites for every occasion · {siteLabel()}</div>
+          <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 96, lineHeight: 1.05 }}>Weddings. Birthdays. Griha Pravesh. Anniversaries.</h2>
+          <div className="mt-8" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>Beautiful invites for every occasion · DM us “INVITE”</div>
         </div>
       </div>
     </div>
@@ -116,7 +118,7 @@ function PostCelebrations() {
 
 const ASSETS = [
   { id: "story-launch", label: "Launch Story", w: 1080, h: 1920, C: StoryLaunch },
-  { id: "story-regional", label: "Regional library Story", w: 1080, h: 1920, C: StoryRegional },
+  { id: "story-regional", label: "Our designs Story", w: 1080, h: 1920, C: StoryRegional },
   { id: "post-rsvp", label: "RSVP feed post", w: 1080, h: 1350, C: PostRsvp },
   { id: "post-celebrations", label: "Celebrations feed post", w: 1080, h: 1350, C: PostCelebrations },
 ];
@@ -178,7 +180,7 @@ export default function InstagramKit() {
         <span className="chip-label flex items-center gap-2"><Instagram className="h-3.5 w-3.5" /> Instagram launch kit</span>
         <h1 className="font-display mt-2 text-4xl sm:text-5xl lg:text-6xl" data-testid="kit-title">Promote InviteCraft on Instagram</h1>
         <p className="mt-3 max-w-2xl text-sm text-stone-600 sm:text-base">
-          Ready-to-post Stories and feed posts, captions, hashtags and a two-week plan. Download, post, and send people to your tracked link.
+          Promo Reels made from our real designs, ready-to-post Stories and feed posts, captions, hashtags and a two-week plan. Everything ends with “DM us INVITE”, so families come to you to order.
         </p>
 
         <div className="mt-8 flex max-w-2xl items-center gap-2 rounded-2xl border border-stone-200 bg-white p-3" data-testid="kit-bio-link">
@@ -188,6 +190,8 @@ export default function InstagramKit() {
           </div>
           <CopyButton text={bioLink()} testid="kit-copy-bio-link" />
         </div>
+
+        <ReelStudio />
 
         <h2 className="mt-14 text-base font-medium md:text-lg">Graphics</h2>
         <div className="mt-4 grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">

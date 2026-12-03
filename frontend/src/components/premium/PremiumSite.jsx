@@ -14,8 +14,9 @@ import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/componen
  *
  * `embedded` renders inside the editor's phone frame: overlays are absolute
  * instead of fixed, events are shown revealed, and music stays off.
+ * `skipIntro` starts with the site already open (used for promo snapshots).
  */
-export default function PremiumSite({ data, embedded = false, rsvpSlot = null, shareLink = "", shareId = "", guestName = "" }) {
+export default function PremiumSite({ data, embedded = false, rsvpSlot = null, shareLink = "", shareId = "", guestName = "", skipIntro = false }) {
   const site = data.website || {};
   // With scratch-to-reveal on, the date stays hidden until guests scratch for it.
   const w = site.scratch_date ? { ...site, date_line: "", hidden_date: true } : site;
@@ -29,10 +30,10 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   const BlessingsC = design.Blessings || Blessings;
   const Head = design.SectionHead || SectionHead;
   const t = themeOf(data.theme);
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(skipIntro);
   // Animated openers (doors, diya…) stay on screen while they animate open.
   const opener = w.opener || "envelope";
-  const [introDone, setIntroDone] = useState(false);
+  const [introDone, setIntroDone] = useState(skipIntro);
   // The opening screen is still showing (envelope until tapped; others until their animation ends).
   const introShowing = opener === "envelope" ? !opened : !introDone;
   const [lightbox, setLightbox] = useState(null);

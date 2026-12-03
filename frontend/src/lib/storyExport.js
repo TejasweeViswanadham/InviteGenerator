@@ -88,7 +88,8 @@ export async function storyImageBlob(cardDataUrl, text = DEFAULT_TEXT) {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-export const VIDEO_TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+// MP4 with AAC sound first (what Instagram handles best), then other formats the browser can record.
+export const VIDEO_TYPES = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 export const storyVideoSupported = () =>
   typeof MediaRecorder !== "undefined" && VIDEO_TYPES.some((t) => MediaRecorder.isTypeSupported(t));
 
