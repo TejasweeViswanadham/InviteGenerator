@@ -168,7 +168,8 @@ export default function ReelStudio() {
       }
       setResult({ ...out, url: URL.createObjectURL(out.blob), kind });
       trackEvent("invitation_download", { file_type: "promo_reel", source: kind });
-      toast.success("Your Reel is ready");
+      if (out.choppy) toast.warning("Your Reel is ready, but it may stutter: the tab was hidden or the computer was busy while recording. For the smoothest video, keep this tab in front and make it again.");
+      else toast.success("Your Reel is ready");
     } catch (e) {
       toast.error(e?.message || "Could not make the Reel. Please try again.");
     } finally {
@@ -187,7 +188,7 @@ export default function ReelStudio() {
         <div>
           <span className="chip-label flex items-center gap-2"><Clapperboard className="h-3.5 w-3.5" /> Reel Studio</span>
           <h2 className="font-display mt-1 text-3xl sm:text-4xl">Promo Reels that bring orders</h2>
-          <p className="mt-2 max-w-2xl text-sm text-stone-600">Made from our real designs, 9:16 with music, ending with <b>“DM us INVITE · link in bio”</b>. Keep this tab open while it records.</p>
+          <p className="mt-2 max-w-2xl text-sm text-stone-600">Made from our real designs, 9:16 with music, ending with <b>“DM us INVITE · link in bio”</b>. Keep this tab in front (don't switch tabs or minimise) while it records, so the video stays smooth.</p>
         </div>
       </div>
 

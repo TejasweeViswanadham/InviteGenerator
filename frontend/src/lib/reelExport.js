@@ -79,15 +79,32 @@ function centered(ctx, text, y, font, color, maxW = 880, lh = 1.25) {
   return y + lines.length * size * lh;
 }
 
+// The blurred background is made once at quarter size and reused every frame;
+// blurring the full frame each time is too slow and makes the video stutter.
+const blurCache = new WeakMap();
+function blurredBackdrop(img) {
+  let c = blurCache.get(img);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = W / 4;
+    c.height = H / 4;
+    const x = c.getContext("2d");
+    x.filter = "blur(9px)";
+    const s = Math.max(c.width / img.width, c.height / img.height) * 1.2;
+    x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+    blurCache.set(img, c);
+  }
+  return c;
+}
+
 function backdrop(ctx, c, img, t) {
   ctx.fillStyle = c.dark;
   ctx.fillRect(0, 0, W, H);
   if (img) {
-    const s = Math.max(W / img.width, H / img.height) * (1.2 + t * 0.004);
+    const z = 1 + t * 0.004;
     ctx.save();
     ctx.globalAlpha = 0.35;
-    ctx.filter = "blur(36px)";
-    ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
+    ctx.drawImage(blurredBackdrop(img), (W - W * z) / 2, (H - H * z) / 2, W * z, H * z);
     ctx.restore();
     ctx.fillStyle = "rgba(0,0,0,0.4)";
     ctx.fillRect(0, 0, W, H);
@@ -125,7 +142,7 @@ function drawCardImage(ctx, card, cx, cy, w, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.shadowColor = "rgba(0,0,0,0.45)";
-  ctx.shadowBlur = 50;
+  ctx.shadowBlur = 30;
   ctx.shadowOffsetY = 20;
   ctx.drawImage(card, cx - w / 2, cy - h / 2, w, h);
   ctx.restore();

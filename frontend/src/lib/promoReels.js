@@ -99,17 +99,38 @@ function eyebrow(ctx, text, y, color = ACCENT, size = 30) {
   ctx.letterSpacing = "0px";
 }
 
-function backdrop(ctx, img, t, darken = 0.62) {
-  ctx.fillStyle = DARK;
-  ctx.fillRect(0, 0, W, H);
-  if (img) {
-    ctx.save();
-    ctx.filter = "blur(34px) saturate(1.15)";
-    const z = 1.15 + Math.sin(t / 4) * 0.03;
-    cover(ctx, img, -W * (z - 1) / 2, -H * (z - 1) / 2, W * z, H * z);
-    ctx.restore();
+// Blurring a full 1080×1920 frame every frame is too slow and makes the video
+// stutter, so each background is blurred once (at quarter size) and reused.
+const blurCache = new WeakMap();
+export function blurred(img) {
+  if (!img) return null;
+  let c = blurCache.get(img);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = W / 4;
+    c.height = H / 4;
+    const x = c.getContext("2d");
+    x.filter = "blur(9px) saturate(1.15)";
+    const s = Math.max(c.width / img.width, c.height / img.height) * 1.1;
+    x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+    blurCache.set(img, c);
+  }
+  return c;
+}
+
+function backdrop(ctx, img, t, darken = 0.62, alpha = 1) {
+  if (alpha >= 1) {
+    ctx.fillStyle = DARK;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const b = blurred(img);
+  if (b) {
+    const z = 1.06 + Math.sin(t / 4) * 0.03;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(b, -W * (z - 1) / 2, -H * (z - 1) / 2, W * z, H * z);
     ctx.fillStyle = `rgba(20,14,10,${darken})`;
     ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -132,9 +153,9 @@ function phone(ctx, img, cx, cy, w, scroll = 0, alpha = 1) {
   const y = cy - h / 2;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = "rgba(0,0,0,.55)";
-  ctx.shadowBlur = 70;
-  ctx.shadowOffsetY = 30;
+  ctx.shadowColor = "rgba(0,0,0,.5)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 22;
   roundRect(ctx, x, y, w, h, w * 0.13);
   ctx.fillStyle = "#0D0D0D";
   ctx.fill();
@@ -171,9 +192,9 @@ function card(ctx, img, cx, cy, w, alpha = 1, rot = 0) {
   ctx.globalAlpha = alpha;
   ctx.translate(cx, cy);
   ctx.rotate(rot);
-  ctx.shadowColor = "rgba(0,0,0,.5)";
-  ctx.shadowBlur = 60;
-  ctx.shadowOffsetY = 26;
+  ctx.shadowColor = "rgba(0,0,0,.45)";
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 20;
   roundRect(ctx, -w / 2, -h / 2, w, h, 18);
   ctx.fillStyle = "#fff";
   ctx.fill();
@@ -243,12 +264,20 @@ async function record(seconds, draw, onProgress) {
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
   draw(ctx, 0);
+  // Browsers slow down hidden tabs, which makes the recording stutter.
+  let hidden = document.hidden;
+  const onVis = () => { if (document.hidden) hidden = true; };
+  document.addEventListener("visibilitychange", onVis);
+  let slowFrames = 0;
+  let last = 0;
   recorder.start(1000);
   playMelody(ac, master, seconds);
   const start = performance.now();
   await new Promise((resolve) => {
     const tick = (now) => {
       const t = Math.min((now - start) / 1000, seconds);
+      if (last && now - last > 70) slowFrames += 1;
+      last = now;
       draw(ctx, t);
       onProgress(t / seconds);
       if (t < seconds) requestAnimationFrame(tick);
@@ -259,7 +288,13 @@ async function record(seconds, draw, onProgress) {
   recorder.stop();
   await stopped;
   ac.close();
-  return { blob: new Blob(chunks, { type: mimeType }), ext: mimeType.startsWith("video/mp4") ? "mp4" : "webm" };
+  document.removeEventListener("visibilitychange", onVis);
+  return {
+    blob: new Blob(chunks, { type: mimeType }),
+    ext: mimeType.startsWith("video/mp4") ? "mp4" : "webm",
+    choppy: hidden || slowFrames > seconds, // more than ~1 dropped frame a second
+    slowFrames,
+  };
 }
 
 const makeSparkles = () => Array.from({ length: 50 }, () => ({
@@ -274,32 +309,55 @@ export async function recordShowcase({ slides, hookText, site }, onProgress = ()
   const imgs = await Promise.all(slides.map((s) => loadImage(s.src)));
   const items = slides.map((s, i) => ({ ...s, img: imgs[i] })).filter((s) => s.img);
   if (!items.length) throw new Error("No designs could be loaded");
-  const per = 2.3;
-  const start = 2.6;
+  items.forEach((s) => blurred(s.img));
+  const per = 2.4;   // seconds each design is on screen
+  const move = 0.55; // slide-in / slide-out time
+  const start = 3.1;
   const endAt = start + items.length * per;
-  const seconds = endAt + 4.6;
+  const seconds = endAt + 5;
   const dots = makeSparkles();
+  const draw = (ctx, s, x, zoom) => {
+    if (s.kind === "card") card(ctx, s.img, x, 860, 700 * zoom);
+    else phone(ctx, s.img, x, 860, 560 * zoom);
+  };
   return record(seconds, (ctx, t) => {
-    const i = Math.min(items.length - 1, Math.max(0, Math.floor((t - start) / per)));
-    backdrop(ctx, items[t < start ? 0 : i].img, t);
+    const k = Math.min(items.length - 1, Math.max(0, Math.floor((t - start) / per)));
+    const local = t - start - k * per;
+    // Background: cross-fade from the previous design's colours to the current one.
+    const prev = items[Math.max(k - 1, 0)];
+    backdrop(ctx, prev.img, t);
+    if (k > 0 && local < move) backdrop(ctx, items[k].img, t, 0.62, ease(local / move));
+    else backdrop(ctx, items[k].img, t);
     sparkles(ctx, dots, t);
-    hook(ctx, hookText, t, 0, start + 0.2);
-    items.forEach((s, k) => {
-      const a = start + k * per;
-      const v = vis(t, a, a + per + 0.25, 0.3);
-      if (!v || t > endAt + 0.3) return;
-      const p = ease((t - a) / 0.55);
-      const slide = (1 - p) * 260;
-      const zoom = 1 + (t - a) * 0.015;
-      if (s.kind === "card") card(ctx, s.img, W / 2 + slide, 860, 700 * zoom, v, (1 - p) * 0.06);
-      else phone(ctx, s.img, W / 2 + slide, 860, 560 * zoom, 0, v);
-      ctx.globalAlpha = v;
-      eyebrow(ctx, `${k + 1} / ${items.length}`, 1560, ACCENT, 26);
-      say(ctx, s.label, 1650, `500 74px ${SERIF}`, CREAM, 940);
-      if (s.sub) say(ctx, s.sub, 1730, `400 32px ${SANS}`, "rgba(255,244,228,.75)", 940);
-      ctx.globalAlpha = 1;
-    });
-    endCard(ctx, t, endAt, items[0].img, site);
+    // The opening line is gone before the first design slides in.
+    hook(ctx, hookText, t, 0, start - move);
+    if (t >= start - move && t < endAt + move) {
+      const cur = items[k];
+      const zoom = 1 + Math.max(local, 0) * 0.012;
+      if (t < start) {
+        // First design slides in as the opening line fades out.
+        draw(ctx, cur, W / 2 + (1 - ease((t - start + move) / move)) * W, 1);
+      } else if (t >= endAt) {
+        // Last design slides out before the closing screen.
+        draw(ctx, items[items.length - 1], W / 2 - ease((t - endAt) / move) * W, 1 + per * 0.012);
+      } else {
+        if (k > 0 && local < move) {
+          // Previous design slides out to the left while the new one comes in from the right.
+          draw(ctx, items[k - 1], W / 2 - ease(local / move) * W, 1 + per * 0.012);
+          draw(ctx, cur, W / 2 + (1 - ease(local / move)) * W, zoom);
+        } else draw(ctx, cur, W / 2, zoom);
+        // Name of the design, only once it has settled.
+        const la = clamp((local - move + 0.1) / 0.3) * clamp((per - local) / 0.2);
+        if (la) {
+          ctx.globalAlpha = la;
+          eyebrow(ctx, `${k + 1} / ${items.length}`, 1560, ACCENT, 26);
+          say(ctx, cur.label, 1650, `500 74px ${SERIF}`, CREAM, 940);
+          if (cur.sub) say(ctx, cur.sub, 1730, `400 32px ${SANS}`, "rgba(255,244,228,.75)", 940);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    endCard(ctx, t, endAt + 0.45, items[0].img, site);
   }, onProgress);
 }
 
@@ -350,7 +408,7 @@ export async function recordBeforeAfter({ src, details, hookText, site }, onProg
     const f = vis(t, 6.9, 7.7, 0.4);
     if (f) { ctx.fillStyle = `rgba(255,244,228,${f * 0.9})`; ctx.fillRect(0, 0, W, H); }
     // AFTER: the finished invite.
-    v = vis(t, 7.3, 12.6);
+    v = vis(t, 7.3, 12.4, 0.35);
     if (v) {
       ctx.globalAlpha = v;
       eyebrow(ctx, "After", 300, ACCENT);
@@ -358,7 +416,7 @@ export async function recordBeforeAfter({ src, details, hookText, site }, onProg
       card(ctx, img, W / 2, 1090, 760 * (0.94 + ease((t - 7.3) / 1.2) * 0.06 + (t - 7.3) * 0.01), v);
       ctx.globalAlpha = 1;
     }
-    endCard(ctx, t, 12.2, img, site);
+    endCard(ctx, t, 12.5, img, site);
   }, onProgress);
 }
 
@@ -410,7 +468,7 @@ export async function recordWalkthrough({ src, hookText, site, color = "#7A1428"
     backdrop(ctx, img, t, 0.66);
     sparkles(ctx, dots, t);
     hook(ctx, hookText, t, 0, 2.5);
-    const v = vis(t, 2.2, 19.4);
+    const v = vis(t, 2.2, 19.3, 0.35);
     if (v) {
       const raw = clamp((t - S0) / (S1 - S0));
       // Ease in and out of a few stops so each section is readable.
@@ -426,7 +484,7 @@ export async function recordWalkthrough({ src, hookText, site, color = "#7A1428"
         ctx.globalAlpha = 1;
       }
     }
-    endCard(ctx, t, 19.2, img, site);
+    endCard(ctx, t, 19.4, img, site);
   }, onProgress);
 }
 
