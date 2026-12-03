@@ -11,9 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage, uploadFile } from "@/lib/api";
 import { EFFECT_OPTIONS, fileUrl } from "@/lib/templates";
-import { ARTWORK, THEMES, newEvent } from "@/lib/premium";
+import { ARTWORK, THEMES, WEDDING_WEEKEND_EVENTS, eventSlug, newEvent } from "@/lib/premium";
 import { OPENERS } from "@/components/premium/Openers";
 import { PREMIUM_DESIGNS } from "@/components/premium/designs";
+import { firstName } from "@/components/premium/helpers";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -22,7 +23,17 @@ const SEALS = [
   { v: "☬", label: "☬ Khanda" },
   { v: "♥", label: "♥ Heart" },
   { v: "❁", label: "❁ Flower" },
+  { v: "✦", label: "✦ Star" },
 ];
+
+// Built-in symbols plus the couple's initials and any custom seal already set.
+function sealOptions(w) {
+  const ini = [firstName(w.bride)[0], firstName(w.groom)[0]].filter(Boolean);
+  const extra = [ini.length === 2 && `${ini[0]}&${ini[1]}`, w.seal_symbol].filter(Boolean);
+  const list = [...SEALS];
+  for (const v of extra) if (!list.some((s) => s.v === v)) list.push({ v, label: `${v} Monogram` });
+  return list;
+}
 
 /** Left-hand controls for `layout: "premium"` invitations. */
 export default function PremiumPanel({ data, set, setWebsite, musicPresets, needAccount }) {
@@ -50,6 +61,14 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
     [list[i], list[j]] = [list[j], list[i]];
     setEvents(list);
   };
+  const addWeddingWeekend = () => {
+    const existing = new Set(events.map((event) => event.slug || eventSlug(event.name)));
+    const additions = WEDDING_WEEKEND_EVENTS
+      .filter((event) => !existing.has(event.slug))
+      .map((event) => newEvent(event));
+    if (additions.length) setEvents([...events, ...additions]);
+  };
+
   const setNames = (patch) => {
     const next = { ...w, ...patch };
     const first = (n) => (n || "").trim().split(/\s+/)[0] || "";
@@ -112,7 +131,7 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
           <Field label="Seal">
             <Select value={w.seal_symbol || "♥"} onValueChange={(v) => setWebsite({ seal_symbol: v })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{SEALS.map((s) => <SelectItem key={s.v} value={s.v}>{s.label}</SelectItem>)}</SelectContent>
+              <SelectContent>{sealOptions(w).map((s) => <SelectItem key={s.v} value={s.v}>{s.label}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
         </div>
@@ -189,9 +208,14 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             <Input className="mt-2" value={e.note} onChange={(ev) => updateEvent(e.id, { note: ev.target.value })} placeholder="Note (dress code, meals…)" />
           </div>
         ))}
-        <Button variant="outline" className="w-full rounded-full" onClick={() => setEvents([...events, newEvent()])}>
-          <Plus className="mr-1.5 h-4 w-4" /> Add event
-        </Button>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button variant="outline" className="w-full rounded-full" onClick={addWeddingWeekend}>
+            Add wedding weekend
+          </Button>
+          <Button variant="outline" className="w-full rounded-full" onClick={() => setEvents([...events, newEvent()])}>
+            <Plus className="mr-1.5 h-4 w-4" /> Add event
+          </Button>
+        </div>
       </TabsContent>
 
       {/* Venue & countdown */}

@@ -1429,6 +1429,200 @@ async def root():
     return {"message": "InviteCraft API", "status": "ok", "resend_configured": bool(RESEND_API_KEY), "ai_configured": bool(GEMINI_API_KEY)}
 
 
+# --------------------------------------------------------------------------
+# 11. Client workspaces (for wedding planners and designers)
+# --------------------------------------------------------------------------
+# A planner groups a family's invitations in a workspace and sends the client
+# one review link. The client sees every attached invitation and can approve
+# it or ask for changes; the planner sees that feedback on the workspace.
+class WorkspaceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    client_name: str = Field(min_length=1, max_length=120)
+    client_email: Optional[str] = Field(default="", max_length=200)
+    notes: Optional[str] = Field(default="", max_length=2000)
+
+
+class ReviewFeedbackIn(BaseModel):
+    invitation_id: str = Field(min_length=1, max_length=64)
+    status: str = Field(pattern="^(approved|changes)$")
+    comment: Optional[str] = Field(default="", max_length=1000)
+    name: Optional[str] = Field(default="", max_length=80)
+
+
+MAX_FEEDBACK = 300
+# Fields a client needs to see an invitation; never the guest list or views.
+_REVIEW_HIDDEN = {"_id": 0, "user_id": 0, "guests": 0, "views": 0, "blessings": 0}
+
+
+async def _owned_workspace(ws_id: str, user: dict) -> dict:
+    ws = await db.workspaces.find_one({"id": ws_id, "user_id": user["id"], "archived": {"$ne": True}}, {"_id": 0})
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return ws
+
+
+@api_router.get("/workspaces")
+async def list_workspaces(user: dict = Depends(get_current_user)):
+    cursor = db.workspaces.find({"user_id": user["id"], "archived": {"$ne": True}}, {"_id": 0, "user_id": 0})
+    items = await cursor.sort("created_at", -1).to_list(200)
+    for ws in items:
+        ws.setdefault("invitation_ids", [])
+        ws["feedback"] = list(reversed(ws.get("feedback") or []))[:50]
+    return items
+
+
+@api_router.post("/workspaces")
+async def create_workspace(body: WorkspaceIn, user: dict = Depends(get_current_user)):
+    name, client_name = " ".join(body.name.split()), " ".join(body.client_name.split())
+    if not name or not client_name:
+        raise HTTPException(status_code=422, detail="Please add a workspace name and the client's name.")
+    now = _now_iso()
+    doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": user["id"],
+        "name": name,
+        "client_name": client_name,
+        "client_email": (body.client_email or "").strip(),
+        "notes": (body.notes or "").strip(),
+        "invitation_ids": [],
+        "review_token": uuid.uuid4().hex,
+        "feedback": [],
+        "archived": False,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.workspaces.insert_one(doc)
+    doc.pop("user_id", None)
+    return _clean(doc)
+
+
+@api_router.delete("/workspaces/{ws_id}")
+async def archive_workspace(ws_id: str, user: dict = Depends(get_current_user)):
+    await _owned_workspace(ws_id, user)
+    # Soft archive: the review link stops working, the data is kept.
+    await db.workspaces.update_one({"id": ws_id}, {"$set": {"archived": True, "updated_at": _now_iso()}})
+    return {"ok": True}
+
+
+@api_router.post("/workspaces/{ws_id}/invitations/{inv_id}")
+async def attach_invitation(ws_id: str, inv_id: str, user: dict = Depends(get_current_user)):
+    await _owned_workspace(ws_id, user)
+    if not await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    await db.workspaces.update_one({"id": ws_id}, {"$addToSet": {"invitation_ids": inv_id}, "$set": {"updated_at": _now_iso()}})
+    return {"ok": True}
+
+
+@api_router.delete("/workspaces/{ws_id}/invitations/{inv_id}")
+async def detach_invitation(ws_id: str, inv_id: str, user: dict = Depends(get_current_user)):
+    await _owned_workspace(ws_id, user)
+    await db.workspaces.update_one({"id": ws_id}, {"$pull": {"invitation_ids": inv_id}, "$set": {"updated_at": _now_iso()}})
+    return {"ok": True}
+
+
+async def _review_workspace(token: str) -> dict:
+    ws = await db.workspaces.find_one({"review_token": token, "archived": {"$ne": True}}, {"_id": 0})
+    if not ws:
+        raise HTTPException(status_code=404, detail="This review link is no longer active.")
+    return ws
+
+
+@api_router.get("/client-review/{token}")
+async def client_review(token: str):
+    ws = await _review_workspace(token)
+    ids = ws.get("invitation_ids") or []
+    invs = await db.invitations.find({"id": {"$in": ids}, "user_id": ws["user_id"]}, _REVIEW_HIDDEN).to_list(50)
+    order = {i: n for n, i in enumerate(ids)}
+    invs.sort(key=lambda d: order.get(d.get("id"), 0))
+    for d in invs:
+        d.setdefault("photos", [])
+        d.setdefault("effects", [])
+    latest = {}
+    for f in ws.get("feedback") or []:
+        latest[f.get("invitation_id")] = {k: f.get(k) for k in ("status", "comment", "name", "created_at")}
+    return {
+        "workspace": {k: ws.get(k) for k in ("name", "client_name")},
+        "invitations": invs,
+        "feedback": latest,
+    }
+
+
+@api_router.post("/client-review/{token}/feedback")
+async def client_review_feedback(token: str, body: ReviewFeedbackIn):
+    ws = await _review_workspace(token)
+    if body.invitation_id not in (ws.get("invitation_ids") or []):
+        raise HTTPException(status_code=404, detail="Invitation not found in this review")
+    comment = (body.comment or "").strip()
+    if body.status == "changes" and not comment:
+        raise HTTPException(status_code=422, detail="Please describe the changes you'd like.")
+    item = {
+        "id": uuid.uuid4().hex[:10],
+        "invitation_id": body.invitation_id,
+        "status": body.status,
+        "comment": comment,
+        "name": " ".join((body.name or "").split()) or ws.get("client_name", ""),
+        "created_at": _now_iso(),
+    }
+    await db.workspaces.update_one(
+        {"id": ws["id"]},
+        {"$push": {"feedback": {"$each": [item], "$slice": -MAX_FEEDBACK}}, "$set": {"updated_at": _now_iso()}},
+    )
+    return item
+
+
+# --------------------------------------------------------------------------
+# 12. Growth events (first-party funnel counts)
+# --------------------------------------------------------------------------
+# The frontend sends a few named funnel events (no personal data). Event IDs
+# make the write idempotent, so retries and double sends count once.
+GROWTH_EVENTS = {
+    "landing_page_view", "template_view", "editor_start", "invitation_save",
+    "invitation_download", "invitation_share", "public_invite_view", "rsvp_submit",
+}
+GROWTH_PARAM_KEYS = {"source", "audience", "template_category", "language", "share_method", "file_type", "status"}
+
+
+class GrowthEventIn(BaseModel):
+    event_id: str = Field(min_length=8, max_length=64)
+    name: str = Field(max_length=40)
+    params: dict = Field(default_factory=dict)
+
+
+@api_router.post("/growth-events", status_code=202)
+async def growth_event(body: GrowthEventIn, authorization: Optional[str] = Header(None)):
+    if body.name not in GROWTH_EVENTS:
+        raise HTTPException(status_code=422, detail="Unknown event")
+    params = {
+        k: str(v)[:60]
+        for k, v in (body.params or {}).items()
+        if k in GROWTH_PARAM_KEYS and isinstance(v, (str, int, float, bool))
+    }
+    user_id = None
+    if authorization and authorization.lower().startswith("bearer "):
+        try:
+            user_id = _decode_token(authorization[7:]).get("sub")
+        except HTTPException:
+            user_id = None
+    await db.growth_events.update_one(
+        {"event_id": body.event_id},
+        {"$setOnInsert": {"event_id": body.event_id, "name": body.name, "params": params,
+                          "user_id": user_id, "created_at": _now_iso()}},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
+async def _ensure_indexes():
+    try:
+        await db.workspaces.create_index("id", unique=True)
+        await db.workspaces.create_index("review_token", unique=True)
+        await db.workspaces.create_index([("user_id", 1), ("created_at", -1)])
+        await db.growth_events.create_index("event_id", unique=True)
+        await db.growth_events.create_index([("name", 1), ("created_at", -1)])
+    except Exception as e:
+        logger.warning("Index creation failed: %s", e)
+
+
 @app.on_event("startup")
 async def _startup():
     try:
@@ -1437,6 +1631,7 @@ async def _startup():
         logger.warning("Storage init failed at startup: %s", e)
     # Kick off music preset seeding in the background so startup isn't blocked
     asyncio.create_task(_seed_music_presets())
+    asyncio.create_task(_ensure_indexes())
 
 
 @app.on_event("shutdown")

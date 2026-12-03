@@ -1,3 +1,5 @@
+import { appAssetPath } from "@/lib/appPath";
+
 // Premium wedding websites: one multi-section design ("Sacred Vows") in three
 // colour themes. An invitation with `layout: "premium"` is rendered by
 // components/premium/PremiumSite.jsx from its `website` object.
@@ -60,12 +62,19 @@ THEMES.sage = { label: "Sage & Cream", primary: "#6E8B6A", primaryDark: "#435C42
 THEMES.ink = { label: "Ink & Stone", primary: "#2B2B2B", primaryDark: "#111111", gold: "#9C8A6E", goldLight: "#E4DACB", paper: "#FAFAF7", ink: "#1C1C1C" };
 THEMES.sand = { label: "Sand & Terracotta", primary: "#B5654A", primaryDark: "#7A3C2A", gold: "#A8875F", goldLight: "#EBDCC6", paper: "#F7F1E8", ink: "#3A2A22" };
 
+// Palettes for the Garden, Palace Night, Editorial, Jasmine and Boho designs.
+THEMES.garden = { label: "Lilac & Peach", primary: "#A57FBF", primaryDark: "#6E4C8C", gold: "#C97C62", goldLight: "#FBE3D8", paper: "#FDFAF6", ink: "#4A3F55" };
+THEMES.palacenight = { label: "Midnight Navy & Gold", primary: "#24346B", primaryDark: "#0B1230", gold: "#D4AF5A", goldLight: "#F3DC9B", paper: "#0E1636", ink: "#EDE3CC" };
+THEMES.editorial = { label: "Newsprint & Vermilion", primary: "#B23A2E", primaryDark: "#1A1A1A", gold: "#8A8178", goldLight: "#EFE9E1", paper: "#F6F3EE", ink: "#141414" };
+THEMES.jasmine = { label: "Brass, Leaf & Kumkum", primary: "#8A1F1F", primaryDark: "#5A1010", gold: "#C08A2E", goldLight: "#F5D88A", paper: "#FFF8E8", ink: "#3D2A12" };
+THEMES.terracotta = { label: "Terracotta & Sand", primary: "#B9603F", primaryDark: "#6E3322", gold: "#C9A27A", goldLight: "#F2E2CC", paper: "#F6EEE4", ink: "#3B2A22" };
+
 export const themeOf = (key) => THEMES[key] || THEMES.maroon;
 
-const ornate = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/${name}.svg`;
+const ornate = (name) => appAssetPath(`/backgrounds/${name}.svg`);
 const unsplash = (id, w = 900) => `https://images.unsplash.com/photo-${id}?w=${w}&q=80`;
 // The site owner's illustrated wedding artwork (public/backgrounds/samples).
-const art = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/samples/${name}.jpg`;
+const art = (name) => appAssetPath(`/backgrounds/samples/${name}.jpg`);
 export const ARTWORK = [
   { url: art("kalyanam"), label: "Srinivasa Kalyanam", focus: "center 82%" },
   { url: art("kolam"), label: "Kolam", focus: "center 60%" },
@@ -80,6 +89,18 @@ export const ARTWORK = [
 ];
 const ART = Object.fromEntries(ARTWORK.map((a) => [a.label, a]));
 const galleryOf = (...labels) => labels.map((l) => ART[l].url);
+
+export const eventSlug = (value) => (value || "event").toString().toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
+
+export const WEDDING_WEEKEND_EVENTS = [
+  { slug: "save-the-date", name: "Save the Date", date: "", time: "", venue: "", note: "The first announcement of your wedding weekend." },
+  { slug: "haldi", name: "Haldi", date: "", time: "", venue: "", note: "A bright morning of turmeric, laughter and family." },
+  { slug: "mehendi", name: "Mehendi", date: "", time: "", venue: "", note: "An evening of henna, music and togetherness." },
+  { slug: "sangeet", name: "Sangeet", date: "", time: "", venue: "", note: "Come ready to celebrate with song and dance." },
+  { slug: "wedding", name: "Wedding", date: "", time: "", venue: "", note: "The sacred ceremony and the beginning of forever." },
+  { slug: "reception", name: "Reception", date: "", time: "", venue: "", note: "Dinner, dancing and a warm welcome for everyone." },
+];
+
 
 let eventSeq = 0;
 export const newEvent = (patch = {}) => ({
@@ -530,3 +551,107 @@ PREMIUM_TEMPLATES.push(
     },
   }
 );
+
+// ---- Designer collection: five more distinct looks ----
+const pArt = (name) => appAssetPath(`/backgrounds/premium/${name}.jpg`);
+const premiumTpl = (id, name, design, theme, opener, effects, website, card) => ({
+  id, event_type: "wedding", premium: true, style: "Wedding website", name, theme, design,
+  data: { ...cardBase(card, website.hero_image), theme, effects, website: { design, opener, reveal_events: true, ...website } },
+});
+
+PREMIUM_TEMPLATES.push(
+  premiumTpl("premium-garden-lilac", "Watercolour Garden · Lilac & Peach", "garden", "garden", "envelope", ["petals"], {
+    seal_symbol: "M&N", invocation: "Together with our families", hero_image: pArt("garden-hero"), hero_focus: "center 40%",
+    blessing_line: "Under the wisteria and with all our love, we invite you to the wedding of",
+    bride: "Meher Kapoor", groom: "Neil Bhatia", date_line: "Saturday · 17 · April · 2027", time_line: "Garden ceremony at 4:30 PM", extra_line: "",
+    place_line: "The Lalit Mangar, Faridabad",
+    story_title: "Our little story", story_quote: "We met over a shared love of terrible puns and very good chai.",
+    story_text: "Five springs, two cities and countless garden walks later, we're saying yes under the flowers — and we'd love you there.",
+    events: [
+      newEvent({ name: "Mehendi in the Garden", date: "Friday, 16 Apr 2027", time: "12:00 PM", venue: "The Rose Lawn", note: "Pastels, henna and lemonade." }),
+      newEvent({ name: "Sangeet Under the Stars", date: "Friday, 16 Apr 2027", time: "7:30 PM", venue: "The Courtyard", note: "Fairy lights and dancing shoes." }),
+      newEvent({ name: "Wedding Ceremony", date: "Saturday, 17 Apr 2027", time: "4:30 PM", venue: "The Wisteria Arch", note: "Followed by dinner on the lawn." }),
+    ],
+    venue: { title: "In the garden", name: "The Lalit Mangar", address: "Mangar Village, Faridabad, Haryana 121001", photo: unsplash(U.table), map_query: "The Lalit Mangar Faridabad" },
+    countdown_at: "2027-04-17T16:30", gallery: [unsplash(U.hands), unsplash(U.rings), unsplash(U.bride), unsplash(U.couple)],
+    blessings_text: "Leave us a little note — we'll read every one with our morning chai as a married couple.",
+    family: "With love, the Kapoor & Bhatia families", closing: "See you among the flowers",
+  }, "Meher & Neil"),
+  premiumTpl("premium-palace-night", "Palace Night · Midnight & Gold", "palace", "palacenight", "curtain", ["sparkles"], {
+    seal_symbol: "✦", invocation: "Padharo Mhare Des", hero_image: pArt("palace-night-hero"), hero_focus: "center 55%",
+    blessing_line: "Under a sky full of stars, the Singh and Rathore families invite you to the wedding of",
+    bride: "Rajkumari Aditi Singh", groom: "Kunwar Veer Rathore", date_line: "Saturday · 4 · December · 2027", time_line: "Pheras at 9:00 PM", extra_line: "",
+    place_line: "Taj Lake Palace, Udaipur",
+    story_title: "A night to remember", story_quote: "Some stories are written in the stars.",
+    story_text: "From a chance meeting at a friend's haveli to a proposal on the ghats of Lake Pichola, our story has always belonged to Udaipur's nights.",
+    events: [
+      newEvent({ name: "Welcome Dinner", date: "Thursday, 2 Dec 2027", time: "8:00 PM", venue: "Jagmandir Island Palace", note: "Boats leave from Rameshwar Ghat." }),
+      newEvent({ name: "Mehendi & Sangeet", date: "Friday, 3 Dec 2027", time: "6:00 PM", venue: "Zenana Courtyard", note: "Rajasthani folk night." }),
+      newEvent({ name: "Baraat & Pheras", date: "Saturday, 4 Dec 2027", time: "8:00 PM", venue: "Mewar Terrace", note: "Under the stars by the lake." }),
+      newEvent({ name: "Reception", date: "Sunday, 5 Dec 2027", time: "7:30 PM", venue: "Durbar Hall", note: "Black tie · Indian royal." }),
+    ],
+    venue: { title: "The palace", name: "Taj Lake Palace", address: "Pichola, Udaipur, Rajasthan 313001", photo: pArt("palace-night-hero"), map_query: "Taj Lake Palace Udaipur" },
+    countdown_at: "2027-12-04T21:00", gallery: [unsplash(U.couple), pArt("palace-night-hero"), unsplash(U.hands), unsplash(U.rings), unsplash(U.bride), unsplash(U.table)],
+    blessings_text: "Your presence will make our celebrations truly royal. Khamma Ghani!",
+    family: "With warm regards, the Singh & Rathore families", closing: "Khamma Ghani",
+  }, "Aditi & Veer"),
+  premiumTpl("premium-editorial-vermilion", "Editorial · Newsprint & Vermilion", "editorial", "editorial", "scroll", [], {
+    seal_symbol: "T·S", invocation: "We're getting married", hero_image: unsplash("1617724975854-70b5d0cedb0a", 1100), hero_focus: "center 40%",
+    blessing_line: "Please join us as we celebrate our wedding with the people who made us who we are.",
+    bride: "Tara Menon", groom: "Sahil Arora", date_line: "Saturday · 20 · November · 2027", time_line: "Ceremony at 5:00 PM", extra_line: "",
+    place_line: "Taj Exotica, Goa",
+    story_title: "Cover story", story_quote: "“It was supposed to be one coffee.”",
+    story_text: "Seven years ago in a Bandra café, one coffee became three hours, then a Sunday ritual, then a life. Now we're putting it in print: we're getting married, by the sea.",
+    events: [
+      newEvent({ name: "Welcome Drinks", date: "Friday, 19 Nov 2027", time: "7:00 PM", venue: "The Beach Deck", note: "Linen and sunsets." }),
+      newEvent({ name: "Haldi", date: "Saturday, 20 Nov 2027", time: "10:00 AM", venue: "Poolside", note: "Wear yellow. Expect to get messy." }),
+      newEvent({ name: "The Wedding", date: "Saturday, 20 Nov 2027", time: "5:00 PM", venue: "The Lawns, by the sea", note: "Dinner and dancing to follow." }),
+    ],
+    venue: { title: "The location", name: "Taj Exotica Resort & Spa", address: "Calwaddo, Benaulim, Goa 403716", photo: unsplash(U.table), map_query: "Taj Exotica Goa" },
+    countdown_at: "2027-11-20T17:00", gallery: [unsplash("1773688200700-36fca8b0f7be"), unsplash("1710897778373-01081de751f1"), unsplash(U.rings)],
+    blessings_text: "Your presence is the only gift we need. Leave us a note for the archive.",
+    family: "With love, the Menon & Arora families", closing: "Tara + Sahil · 20.11.27 · Goa",
+  }, "Tara & Sahil"),
+  premiumTpl("premium-temple-jasmine", "Temple Jasmine & Brass", "jasmine", "jasmine", "doors", ["flowers"], {
+    seal_symbol: "ॐ", invocation: "Subha Muhurtham", hero_image: pArt("jasmine-brass-hero"), hero_focus: "center 55%",
+    blessing_line: "With the blessings of Sri Meenakshi Sundareswarar and our elders, we invite you to the wedding of",
+    bride: "Selvi. Janani Raghavan", groom: "Thiru. Karthik Subramanian", date_line: "Wednesday · 9 · June · 2027", time_line: "Muhurtham · 6:00 – 7:30 AM", extra_line: "",
+    place_line: "Madurai, Tamil Nadu",
+    story_title: "A blessed union", story_quote: "Like jasmine and lamplight, two families become one.",
+    story_text: "With hearts full of gratitude, we seek your gracious presence and blessings as Janani and Karthik take the seven steps together.",
+    events: [
+      newEvent({ name: "Nichayathartham", date: "Monday, 7 Jun 2027", time: "6:00 PM", venue: "Raghavan residence, Anna Nagar", note: "Engagement & dinner." }),
+      newEvent({ name: "Nalangu", date: "Tuesday, 8 Jun 2027", time: "5:00 PM", venue: "Kalyana Mandapam", note: "Games, songs and turmeric." }),
+      newEvent({ name: "Muhurtham", date: "Wednesday, 9 Jun 2027", time: "6:00 – 7:30 AM", venue: "Sri Meenakshi Kalyana Mandapam", note: "Breakfast at 8:00 AM · Lunch at 12:00 PM." }),
+      newEvent({ name: "Reception", date: "Wednesday, 9 Jun 2027", time: "7:00 PM", venue: "Heritage Madurai", note: "Carnatic music and dinner." }),
+    ],
+    venue: { title: "The mandapam", name: "Sri Meenakshi Kalyana Mandapam", address: "West Masi Street, Madurai, Tamil Nadu 625001", photo: unsplash("1582510003544-4d00b7f74220"), map_query: "Kalyana Mandapam West Masi Street Madurai" },
+    countdown_at: "2027-06-09T06:00", gallery: galleryOf("Kolam", "Gaja Lakshmi", "Vishnu–Lakshmi", "Srinivasa Kalyanam"),
+    blessings_text: "Your presence and blessings are the greatest gift for the new couple.",
+    family: "With love, the Raghavan & Subramanian families", closing: "Sri Meenakshi Sundareswarar Thunai",
+  }, "Janani & Karthik"),
+  premiumTpl("premium-boho-terracotta", "Boho Terracotta · Desert Sun", "boho", "terracotta", "envelope", ["petals"], {
+    seal_symbol: "R&I", invocation: "Come celebrate with us", hero_image: pArt("boho-hero"), hero_focus: "center 50%",
+    blessing_line: "Under the desert sun and an open sky, we invite you to the wedding of",
+    bride: "Riya Sharma", groom: "Ishaan Khanna", date_line: "Saturday · 13 · February · 2027", time_line: "Sunset ceremony at 5:15 PM", extra_line: "",
+    place_line: "Suryagarh, Jaisalmer",
+    story_title: "How it began", story_quote: "A road trip, a flat tyre and a sunset neither of us forgot.",
+    story_text: "We got stranded on the way to Jaisalmer five years ago and spent the evening watching the dunes turn gold. It only made sense to come back and say forever.",
+    events: [
+      newEvent({ name: "Desert Mehendi", date: "Friday, 12 Feb 2027", time: "1:00 PM", venue: "The Courtyard Tent", note: "Rugs, henna and folk music." }),
+      newEvent({ name: "Dune Sangeet", date: "Friday, 12 Feb 2027", time: "7:30 PM", venue: "Sam Sand Dunes Camp", note: "Bonfire and dancing." }),
+      newEvent({ name: "Sunset Vows", date: "Saturday, 13 Feb 2027", time: "5:15 PM", venue: "The Pampas Arch", note: "Dinner under the stars." }),
+      newEvent({ name: "Farewell Brunch", date: "Sunday, 14 Feb 2027", time: "11:00 AM", venue: "Poolside", note: "Easy linens." }),
+    ],
+    venue: { title: "In the desert", name: "Suryagarh Jaisalmer", address: "Kahala Phata, Sam Road, Jaisalmer, Rajasthan 345001", photo: unsplash(U.table), map_query: "Suryagarh Jaisalmer" },
+    countdown_at: "2027-02-13T17:15", gallery: [unsplash(U.hands), unsplash(U.couple), unsplash(U.rings), unsplash(U.bride), pArt("boho-hero"), unsplash(U.table)],
+    blessings_text: "Bring your warmest wishes and your comfiest dancing shoes. We can't wait.",
+    family: "With love, the Sharma & Khanna families", closing: "See you at sunset",
+  }, "Riya & Ishaan"),
+);
+
+// Boho Terracotta is hidden until its hero artwork (public/backgrounds/premium/boho-hero.jpg) is added.
+{
+  const i = PREMIUM_TEMPLATES.findIndex((t) => t.id === "premium-boho-terracotta");
+  if (i >= 0) PREMIUM_TEMPLATES.splice(i, 1);
+}

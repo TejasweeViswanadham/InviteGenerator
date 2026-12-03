@@ -1,7 +1,7 @@
 // Small helpers shared by the premium site and its designs.
 
 // Traditional honorifics written before names on Indian invitations.
-const HONORIFICS = /^(chi|la|sow|sou|kum|selvi|thiru|thiruvalar|tmt|sri|shri|smt|sau|dr|mr|mrs|ms|miss)\.?$/i;
+const HONORIFICS = /^(chi|la|sow|sou|kum|selvi|thiru|thiruvalar|tmt|sri|shri|smt|sau|dr|mr|mrs|ms|miss|rajkumari|rajkumar|kunwar|kanwar|kunwarani|thakur|maharaj|maharani|baisa)\.?$/i;
 
 // "Chi. La. Sow. Sravani Rao" -> "Sravani"
 export const firstName = (n) => {

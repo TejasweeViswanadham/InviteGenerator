@@ -1,3 +1,5 @@
+import { appAssetPath, appBasePath } from "@/lib/appPath";
+
 // Preset templates + curated stock library grouped by event type.
 export const EVENT_TYPES = [
   { id: "wedding", label: "Wedding" },
@@ -7,6 +9,8 @@ export const EVENT_TYPES = [
   { id: "housewarming", label: "Housewarming" },
   { id: "ceremony", label: "Ceremonies" },
   { id: "corporate", label: "Corporate" },
+  { id: "festival", label: "Festivals" },
+  { id: "graduation", label: "Graduation" },
 ];
 
 // Functions within an event type: the separate invitations a family sends for
@@ -53,7 +57,7 @@ const IMG = {
 };
 
 // Ornate backgrounds drawn for the devotional / Nikah templates (frontend/public/backgrounds).
-const ORNATE = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/${name}.svg`;
+const ORNATE = (name) => appAssetPath(`/backgrounds/${name}.svg`);
 const BG = {
   kailash: ORNATE("kailash-indigo"),
   ayodhya: ORNATE("ayodhya-saffron"),
@@ -94,7 +98,7 @@ const BG = {
 };
 
 // Illustrated wedding artwork supplied by the site owner (frontend/public/backgrounds/samples).
-const SAMPLE = (name) => `${process.env.PUBLIC_URL || ""}/backgrounds/samples/${name}.jpg`;
+const SAMPLE = (name) => appAssetPath(`/backgrounds/samples/${name}.jpg`);
 const ART = {
   kalyanam: SAMPLE("kalyanam"),
   kolam: SAMPLE("kolam"),
@@ -169,19 +173,39 @@ export const HERO_BACKGROUNDS = [
   "https://images.unsplash.com/photo-1619043518800-7f14be467dca?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBzaWxrJTIwZmFicmljJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3ODM1MDU2MjF8MA&ixlib=rb-4.1.0&q=85",
 ];
 
-// Curated photo library — clip-art / portrait style shots users can drop on canvas.
+// Curated free library: artwork shipped with the app plus Unsplash photos (free to use).
+const lib = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80`;
+const COL = (name) => appAssetPath(`/backgrounds/collections/${name}.jpg`);
 export const PHOTO_LIBRARY = {
   artwork: [
     ART.kalyanam, ART.shivParvati2, ART.shivParvati3, ART.vishnuLakshmi1, ART.vishnuLakshmi2, ART.nikah,
   ],
-  temple: [
-    "https://images.unsplash.com/photo-1606293926075-69a00dbfde81?w=600&q=80",
-    "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&q=80",
+  regional: [
+    COL("bengali-alpona"), COL("marathi-paithani"), COL("punjabi-phulkari"), COL("gujarati-bandhani"),
+    COL("kerala-kasavu"), COL("mysore-silk"),
   ],
+  illustrated: [COL("editorial-botanical"), COL("playful-risograph"), COL("festive-diwali")],
+  temple: [lib("1606293926075-69a00dbfde81"), lib("1582510003544-4d00b7f74220")],
   florals: [
-    "https://images.unsplash.com/photo-1455659817273-f96807779a8a?w=600&q=80",
-    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=600&q=80",
+    lib("1455659817273-f96807779a8a"), lib("1490750967868-88aa4486c946"), lib("1699764681875-dd04ce36b1c3"),
+    lib("1705475388142-a2700c4caeb5"), lib("1566226723402-a145ef8e9c22"), lib("1682589183837-4e21dd5fc6e3"),
   ],
+  lights: [lib("1577083753695-e010191bacb5"), lib("1605292356183-a77d0a9c9d1d"), lib("1606285461069-80ba562575dd")],
+  textures: [lib("1682587368650-40a601316178"), lib("1690268797605-5033c2fe94ce"), lib("1695041713023-c08f364a4ea2")],
+  party: [
+    lib("1513151233558-d860c5398176"), lib("1584890132374-d69d5d01483e"), lib("1564822260554-877d6583f01c"),
+    lib("1530103862676-de8c9debad1d"), lib("1464347744102-11db6282f854"),
+  ],
+  venues: [
+    lib("1536392706976-e486e2ba97af"), lib("1562050344-f7ad946cee35"), lib("1688437307687-fe226bddfab1"),
+    lib("1576514129883-2f1d47a65da6"), lib("1599739291060-4578e77dac5d"),
+  ],
+  graduation: [lib("1658235081483-8f06aa0882cf"), lib("1624727828618-ee42ef2ec5cf"), lib("1607013407627-6ee814329547")],
+};
+export const PHOTO_LIBRARY_LABELS = {
+  artwork: "Deity art", regional: "Regional art", illustrated: "Illustrated", temple: "Temples",
+  florals: "Florals", lights: "Diyas & lights", textures: "Textures", party: "Party",
+  venues: "Venues & stages", graduation: "Graduation",
 };
 
 export const FONT_OPTIONS = [
@@ -1891,6 +1915,228 @@ TEMPLATES.push(
   })
 );
 
+// ---- Collections: regional weddings, more celebrations, professional ----
+// `collection` groups them on the Templates page; `look` is the visual direction.
+export const COLLECTIONS = [
+  { id: "regional", label: "Regional weddings" },
+  { id: "celebrations", label: "Celebrations" },
+  { id: "professional", label: "Professional" },
+];
+export const LOOKS = [
+  { id: "editorial", label: "Editorial" },
+  { id: "illustrated", label: "Illustrated" },
+  { id: "photo", label: "Photo" },
+  { id: "playful", label: "Playful" },
+  { id: "motion", label: "Motion" },
+];
+
+const colTemplate = (id, event_type, collection, look, style, name, bg, data) => ({
+  id, event_type, occasion: data.occasion || "", style, name, collection, look, preview: bg,
+  photo_query: data.photo_query || "",
+  data: {
+    background_url: bg, body_font: "'Outfit', sans-serif", overlay_opacity: 0,
+    panel_color: "#FFFBF2", panel_opacity: 0.9, panel_text_color: "#3A2A1E",
+    effects: [], ...data, occasion: data.occasion || "",
+  },
+});
+const PH = (id) => `https://images.unsplash.com/photo-${id}?w=1200&q=80`;
+const DARK_PANEL = { panel_color: "#1A120C", panel_opacity: 0.78, panel_text_color: "#F8EBD6" };
+
+TEMPLATES.push(
+  // Regional wedding library
+  colTemplate("reg-bengali-alpona", "wedding", "regional", "illustrated", "Bengali", "Alpona Biye", COL("bengali-alpona"), {
+    ...SAMPLE_WEDDING, title: "Ritika & Arnab", subtitle: "Shubho Bibaho", hosts: "",
+    time_text: "Lagna 8:10 PM · Bou Bhaat on Sunday", venue: "Tollygunge Club · Kolkata", photo_query: "rajanigandha flowers",
+    accent_color: "#B3202A", text_color: "#4A1C14", heading_font: "'Cormorant Garamond', serif", text_offset: 2,
+    envelope_style: "indian", effects: ["petals"],
+  }),
+  colTemplate("reg-marathi-paithani", "wedding", "regional", "illustrated", "Marathi", "Paithani Lagna", COL("marathi-paithani"), {
+    ...SAMPLE_WEDDING, title: "Sayali & Aditya", subtitle: "Shubh Vivah", hosts: "Shree Ganeshaya Namah",
+    time_text: "Muhurta 11:45 AM · Bhojan to follow", venue: "Shubhankar Lawns · Pune", photo_query: "marigold garland",
+    accent_color: "#0E6B5C", text_color: "#3B2A1A", heading_font: "'Marcellus', serif", text_offset: 4,
+    envelope_style: "indian", effects: ["flowers"],
+  }),
+  colTemplate("reg-punjabi-phulkari", "wedding", "regional", "illustrated", "Punjabi", "Phulkari Anand Karaj", COL("punjabi-phulkari"), {
+    ...SAMPLE_WEDDING, title: "Simran & Harjot", subtitle: "Anand Karaj", hosts: "Ik Onkar · With Waheguru's blessings",
+    message: "With the blessings of Waheguru and our elders, we invite you to the Anand Karaj of our children.",
+    time_text: "Anand Karaj 10:00 AM · Langar to follow", venue: "Gurudwara Sri Bangla Sahib · New Delhi", photo_query: "phulkari",
+    accent_color: "#F2B134", text_color: "#FCEBD8", heading_font: "'Playfair Display', serif", text_offset: -2,
+    envelope_style: "indian", effects: ["sparkles"],
+  }),
+  colTemplate("reg-gujarati-bandhani", "wedding", "regional", "playful", "Gujarati", "Bandhani Lagna", COL("gujarati-bandhani"), {
+    ...SAMPLE_WEDDING, title: "Khushi & Parth", subtitle: "Shubh Lagna", hosts: "Jai Shree Krishna",
+    time_text: "Hast Melap 7:15 PM · Garba the night before", venue: "Rajpath Club · Ahmedabad", photo_query: "garba",
+    accent_color: "#C2261F", text_color: "#4A1E0F", heading_font: "'Cinzel', serif", text_offset: 4,
+    envelope_style: "indian", effects: ["confetti"],
+  }),
+  colTemplate("reg-kerala-kasavu", "wedding", "regional", "editorial", "Kerala", "Kasavu Kalyanam", COL("kerala-kasavu"), {
+    ...SAMPLE_WEDDING, title: "Anjali & Vishnu", subtitle: "Vivaham", hosts: "With the blessings of Guruvayurappan",
+    time_text: "Muhurtham 10:30 – 11:00 AM · Sadya to follow", venue: "Sree Krishna Temple · Guruvayur", photo_query: "jasmine flowers",
+    card_style: "modern", accent_color: "#A8822F", text_color: "#3E3220", heading_font: "'Italiana', serif",
+    envelope_style: "classic",
+  }),
+  colTemplate("reg-mysore-silk", "wedding", "regional", "illustrated", "Kannadiga", "Mysore Silk Maduve", COL("mysore-silk"), {
+    ...SAMPLE_WEDDING, title: "Spoorthi & Karthik", subtitle: "Shubha Vivaha", hosts: "",
+    time_text: "Muhurtha 9:20 AM · Lunch to follow", venue: "Palace Grounds · Bengaluru", photo_query: "mysore palace",
+    accent_color: "#6B2A7A", text_color: "#3B2416", heading_font: "'Cinzel', serif", text_offset: -1,
+    envelope_style: "indian", effects: ["flowers"],
+  }),
+  colTemplate("reg-olive-editorial", "wedding", "regional", "editorial", "Modern", "Olive Editorial", COL("editorial-botanical"), {
+    ...SAMPLE_WEDDING, title: "Naina & Dev", subtitle: "are getting married", venue: "Olive Grove Estate · Goa",
+    card_style: "modern", accent_color: "#5B6B3A", text_color: "#22251C", heading_font: "'Italiana', serif",
+    envelope_style: "modern",
+  }),
+  // More celebrations
+  colTemplate("cel-diwali-lanterns", "festival", "celebrations", "motion", "", "Diwali Lantern Night", COL("festive-diwali"), {
+    title: "Diwali Night", subtitle: "Lights, laddoos & laughter", hosts: "The Kapoor family invites you",
+    message: "Come light a diya with us — an evening of rangoli, sweets, music and a sky full of sparkle.",
+    date_text: "Sunday, 7 November 2027", time_text: "7:00 PM · Dinner & fireworks",
+    venue: "Kapoor Residence · Jubilee Hills, Hyderabad", rsvp: "RSVP · +91 90000 00000", photo_query: "diya lamps",
+    accent_color: "#F3C25B", text_color: "#FFF4DD", heading_font: "'Cinzel', serif", text_offset: -3,
+    envelope_style: "indian", effects: ["sparkles"],
+  }),
+  colTemplate("cel-lakshmi-pooja", "festival", "celebrations", "photo", "", "Diya Glow Pooja", PH("1577083753695-e010191bacb5"), {
+    title: "Lakshmi Pooja", subtitle: "Diwali blessings at home", hosts: "With the blessings of Maa Lakshmi",
+    message: "Join us for the Lakshmi Pooja and prasadam as we welcome light and prosperity into our home.",
+    date_text: "Sunday, 7 November 2027", time_text: "Pooja at 6:30 PM · Prasadam to follow",
+    venue: "Flat 1204, Lake View Towers · Pune", rsvp: "Joshi family · +91 90000 00000", photo_query: "diya lamps",
+    card_style: "frame", ...DARK_PANEL, accent_color: "#E2A93B", heading_font: "'Marcellus', serif",
+    envelope_style: "indian", effects: ["sparkles"],
+  }),
+  colTemplate("cel-grad-cap-toss", "graduation", "celebrations", "photo", "", "Cap Toss Graduation", PH("1658235081483-8f06aa0882cf"), {
+    title: "Class of 2027", subtitle: "Aarav graduates!", hosts: "Celebrate with us",
+    message: "Four years, countless coffees and one very proud family. Come raise a toast to our graduate.",
+    date_text: "Saturday, 22 May 2027", time_text: "5:00 PM · Dinner & dessert",
+    venue: "The Terrace · Koramangala, Bengaluru", rsvp: "RSVP by 15 May", photo_query: "graduation",
+    card_style: "frame", panel_color: "#FFFFFF", panel_opacity: 0.88, panel_text_color: "#1E2A44",
+    accent_color: "#1F4E8C", heading_font: "'Playfair Display', serif", envelope_style: "modern", effects: ["confetti"],
+  }),
+  colTemplate("cel-grad-laurel", "graduation", "celebrations", "editorial", "", "Laurel Graduation", COL("editorial-botanical"), {
+    title: "Dr. Meera Iyer", subtitle: "Doctor of Philosophy", hosts: "A graduation dinner in honour of",
+    message: "Five years of research, one finished thesis. Please join us for an evening of celebration.",
+    date_text: "Friday, 11 June 2027", time_text: "7:30 PM · Dinner", venue: "Olive Bistro · Banjara Hills, Hyderabad",
+    rsvp: "RSVP · +91 90000 00000", photo_query: "laurel wreath",
+    card_style: "modern", accent_color: "#5B6B3A", text_color: "#22251C", heading_font: "'Italiana', serif", envelope_style: "modern",
+  }),
+  colTemplate("cel-riso-party", "birthday", "celebrations", "playful", "", "Riso Party Pop", COL("playful-risograph"), {
+    title: "Vihaan turns 5!", subtitle: "Balloons, cake & games", hosts: "You're invited to a party",
+    message: "Bring your biggest smile and your dancing shoes — there will be cake, games and lots of balloons!",
+    date_text: "Sunday, 14 March 2027", time_text: "4:00 PM – 7:00 PM", venue: "Fun Factory · Whitefield, Bengaluru",
+    rsvp: "RSVP to Priya · +91 90000 00000", photo_query: "balloons",
+    card_style: "arch", panel_color: "#FFFFFF", panel_opacity: 0.92, panel_text_color: "#23324A",
+    accent_color: "#E2574C", heading_font: "'Playfair Display', serif", envelope_style: "balloon", effects: ["confetti"],
+  }),
+  colTemplate("cel-sprinkle-confetti", "birthday", "celebrations", "playful", "", "Sprinkle Confetti", PH("1564822260554-877d6583f01c"), {
+    title: "Maya & Co.", subtitle: "Thirty, flirty & thriving", hosts: "A birthday dinner for",
+    message: "Join us for good food, great music and a dance floor that won't quit.",
+    date_text: "Saturday, 9 October 2027", time_text: "8:00 PM onwards", venue: "Soho House · Mumbai",
+    rsvp: "RSVP by 1 October", photo_query: "confetti",
+    card_style: "monogram", accent_color: "#D8426B", text_color: "#2A2230", heading_font: "'Bodoni Moda', serif",
+    envelope_style: "balloon", effects: ["confetti"],
+  }),
+  colTemplate("cel-candlelit-supper", "anniversary", "celebrations", "photo", "", "Candlelit Supper", PH("1536392706976-e486e2ba97af"), {
+    title: "Rahul & Anita", subtitle: "Twenty-five years together", hosts: "A silver anniversary supper for",
+    message: "Twenty-five years of love and laughter. Please join us for a candlelit evening in their honour.",
+    date_text: "Saturday, 18 September 2027", time_text: "7:30 PM · Dinner", venue: "The Table · Colaba, Mumbai",
+    rsvp: "RSVP · +91 90000 00000", photo_query: "candles",
+    card_style: "frame", ...DARK_PANEL, accent_color: "#D4B26A", heading_font: "'Cormorant Garamond', serif",
+    envelope_style: "heart", effects: ["sparkles"],
+  }),
+  colTemplate("cel-rose-wall-vows", "anniversary", "celebrations", "motion", "", "Rose Wall Vow Renewal", PH("1566226723402-a145ef8e9c22"), {
+    title: "Vikram & Leela", subtitle: "Renewing our vows", hosts: "Forty years later",
+    message: "We said yes forty years ago and we'd say it again. Celebrate with us as we renew our vows.",
+    date_text: "Sunday, 12 December 2027", time_text: "6:00 PM · Dinner to follow", venue: "ITC Gardenia · Bengaluru",
+    rsvp: "RSVP · +91 90000 00000", photo_query: "roses",
+    card_style: "arch", panel_color: "#FFFFFF", panel_opacity: 0.88, panel_text_color: "#4A2A33",
+    accent_color: "#B8566F", heading_font: "'Great Vibes', cursive", envelope_style: "heart", effects: ["petals"],
+  }),
+  colTemplate("cel-blush-shower", "baby_shower", "celebrations", "editorial", "", "Blush Watercolour Shower", PH("1682587368650-40a601316178"), {
+    title: "Oh Baby!", subtitle: "A shower for Kavya", hosts: "Please join us",
+    message: "A little one is on the way! Join us for brunch, games and lots of love for the mama-to-be.",
+    date_text: "Saturday, 20 March 2027", time_text: "11:00 AM · Brunch", venue: "The Greenhouse Café · Pune",
+    rsvp: "RSVP by 10 March", photo_query: "baby shower",
+    card_style: "modern", accent_color: "#C0587A", text_color: "#3D2A33", heading_font: "'Italiana', serif",
+    envelope_style: "ribbon", effects: ["sparkles"],
+  }),
+  colTemplate("cel-marigold-home", "housewarming", "celebrations", "photo", "", "Marigold Griha Pravesh", PH("1699764681875-dd04ce36b1c3"), {
+    title: "Griha Pravesh", subtitle: "Our new home", hosts: "With the blessings of Lord Ganesha",
+    message: "We are stepping into our new home. Please join us for the puja and lunch with your family.",
+    date_text: "Sunday, 28 February 2027", time_text: "Puja at 9:00 AM · Lunch to follow",
+    venue: "Prestige Lakeside · Whitefield, Bengaluru", rsvp: "Reddy family · +91 90000 00000", photo_query: "marigold flowers",
+    card_style: "frame", panel_color: "#FFF8EA", panel_opacity: 0.93, accent_color: "#B5502B", heading_font: "'Cinzel', serif",
+    envelope_style: "door", effects: ["flowers"],
+  }),
+  // Professional collections
+  colTemplate("pro-launch-neon", "corporate", "professional", "motion", "", "Launch Night", PH("1599739291060-4578e77dac5d"), {
+    title: "Nova 2.0", subtitle: "Product launch night", hosts: "Lumen Labs invites you",
+    message: "Be the first to see what we've been building. Live demos, drinks and a few surprises.",
+    date_text: "Thursday, 16 September 2027", time_text: "6:30 PM · Doors open 6:00 PM", venue: "HITEX Hall 3 · Hyderabad",
+    rsvp: "Register · lumenlabs.example/launch", photo_query: "stage lights",
+    card_style: "modern", accent_color: "#C5A3FF", text_color: "#F4F0FF", heading_font: "'Bodoni Moda', serif",
+    envelope_style: "pass", effects: ["sparkles"],
+  }),
+  colTemplate("pro-keynote-stage", "corporate", "professional", "photo", "", "Keynote Summit", PH("1576514129883-2f1d47a65da6"), {
+    title: "FutureBuild Summit", subtitle: "Annual leadership conference", hosts: "You're invited",
+    message: "A day of keynotes, panels and conversations with the people shaping what comes next.",
+    date_text: "Friday, 8 October 2027", time_text: "9:30 AM – 6:00 PM", venue: "Jio World Centre · Mumbai",
+    rsvp: "Register by 30 September", photo_query: "conference",
+    card_style: "frame", ...DARK_PANEL, accent_color: "#E86BB0", heading_font: "'Playfair Display', serif", envelope_style: "pass",
+  }),
+  colTemplate("pro-client-dinner", "corporate", "professional", "editorial", "", "Client Appreciation Dinner", PH("1562050344-f7ad946cee35"), {
+    title: "An Evening of Thanks", subtitle: "Client appreciation dinner", hosts: "Mehta & Associates",
+    message: "Thank you for a wonderful year. Join our team for dinner, music and a toast to what's next.",
+    date_text: "Friday, 17 December 2027", time_text: "7:30 PM · Dinner", venue: "The Oberoi · Gurugram",
+    rsvp: "RSVP · events@mehta.example", photo_query: "dinner table",
+    card_style: "frame", panel_color: "#FFFFFF", panel_opacity: 0.9, panel_text_color: "#1F2937",
+    accent_color: "#8A6D3B", heading_font: "'Cormorant Garamond', serif", envelope_style: "pass",
+  }),
+  colTemplate("pro-bridal-showcase", "corporate", "professional", "editorial", "", "Planner Bridal Showcase", BG.paperCream, {
+    title: "Bridal Showcase", subtitle: "Planner open house", hosts: "Studio Kalyani Weddings presents",
+    message: "Walk through our 2028 décor concepts, meet our vendors and plan your celebration over chai.",
+    date_text: "Sunday, 24 October 2027", time_text: "11:00 AM – 5:00 PM", venue: "Studio Kalyani · Banjara Hills, Hyderabad",
+    rsvp: "Book a slot · +91 90000 00000", photo_query: "wedding decor",
+    card_style: "modern", accent_color: "#B85C3E", text_color: "#2A2420", heading_font: "'Italiana', serif", envelope_style: "modern",
+  }),
+  colTemplate("pro-album-reveal", "corporate", "professional", "photo", "", "Photographer Album Reveal", PH("1688437307687-fe226bddfab1"), {
+    title: "Album Reveal", subtitle: "Ananya & Rohan's wedding film", hosts: "Frames by Arjun invites you",
+    message: "An intimate screening of the wedding film and first look at the album, with dinner for family.",
+    date_text: "Saturday, 3 April 2027", time_text: "7:00 PM · Screening & dinner", venue: "The Courtyard · Jubilee Hills, Hyderabad",
+    rsvp: "RSVP · +91 90000 00000", photo_query: "candles",
+    card_style: "frame", ...DARK_PANEL, accent_color: "#E5B66E", heading_font: "'Marcellus', serif", envelope_style: "classic",
+  }),
+  colTemplate("pro-wedding-expo", "corporate", "professional", "illustrated", "", "Wedding Vendor Expo", BG.goldenIvory, {
+    title: "Shaadi Expo 2027", subtitle: "Planners, designers & photographers", hosts: "The Wedding Collective",
+    message: "Meet 60+ curated wedding professionals under one roof. Free entry for couples and families.",
+    date_text: "Saturday, 13 November 2027", time_text: "10:00 AM – 8:00 PM", venue: "Palace Grounds · Bengaluru",
+    rsvp: "Free registration · weddingcollective.example", photo_query: "wedding decor",
+    card_style: "monogram", accent_color: "#A0782C", text_color: "#3A2A1E", heading_font: "'Cinzel', serif", envelope_style: "pass",
+  })
+);
+
+BACKGROUND_LIBRARY.wedding.push(...PHOTO_LIBRARY.regional, COL("editorial-botanical"));
+
+// --- Artwork not added yet ---------------------------------------------------
+// These collection backgrounds aren't in public/backgrounds/collections yet,
+// so the templates and library entries that use them are hidden. Add the JPG
+// and remove its name here to bring them back.
+const MISSING_COLLECTION_ART = [
+  "bengali-alpona", "marathi-paithani", "punjabi-phulkari", "gujarati-bandhani",
+  "kerala-kasavu", "editorial-botanical", "festive-diwali", "playful-risograph",
+];
+const usesMissingArt = (value) =>
+  MISSING_COLLECTION_ART.some((name) => JSON.stringify(value).includes(`/backgrounds/collections/${name}.jpg`));
+const dropMissing = (list) => {
+  for (let i = list.length - 1; i >= 0; i -= 1) if (usesMissingArt(list[i])) list.splice(i, 1);
+};
+dropMissing(TEMPLATES);
+Object.values(PHOTO_LIBRARY).forEach(dropMissing);
+Object.keys(PHOTO_LIBRARY).forEach((k) => { if (!PHOTO_LIBRARY[k].length) delete PHOTO_LIBRARY[k]; });
+Object.values(BACKGROUND_LIBRARY).forEach(dropMissing);
+BACKGROUND_LIBRARY.birthday.push(COL("playful-risograph"), PH("1564822260554-877d6583f01c"));
+BACKGROUND_LIBRARY.corporate.push(PH("1599739291060-4578e77dac5d"), PH("1576514129883-2f1d47a65da6"), PH("1562050344-f7ad946cee35"));
+BACKGROUND_LIBRARY.festival = [COL("festive-diwali"), PH("1577083753695-e010191bacb5"), PH("1605292356183-a77d0a9c9d1d")];
+BACKGROUND_LIBRARY.graduation = [PH("1658235081483-8f06aa0882cf"), PH("1624727828618-ee42ef2ec5cf"), COL("editorial-botanical")];
+
 export const EVENT_PHOTO_QUERIES = {
   wedding: "wedding flowers decoration",
   birthday: "birthday party",
@@ -1899,6 +2145,8 @@ export const EVENT_PHOTO_QUERIES = {
   housewarming: "diya lamps",
   ceremony: "pooja decoration",
   corporate: "business event",
+  festival: "diwali lights",
+  graduation: "graduation",
 };
 
 // Extra search chips for events where stock photos skew towards people: décor, flowers
@@ -1937,10 +2185,10 @@ export function templatesForType(type) {
   return TEMPLATES.filter((t) => t.event_type === type);
 }
 
-// Public link guests open. PUBLIC_URL carries the GitHub Pages sub-path
-// (e.g. /InviteGenerator), which window.location.origin alone drops.
+// Public link guests open. appBasePath preserves the GitHub Pages sub-path
+// (e.g. /InviteGenerator), while preview uses the host root.
 export function shareUrl(shareId) {
-  return `${window.location.origin}${process.env.PUBLIC_URL || ""}/i/${shareId}`;
+  return `${window.location.origin}${appBasePath()}/i/${shareId}`;
 }
 
 // Link to send to guests: the backend serves a picture preview of the invite

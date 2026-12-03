@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronDown, Copy, Download, Eye, Loader2, Mail, MessageCircle, Share2, UserRound, Users } from "lucide-react";
+import { ChevronDown, Clapperboard, Copy, Download, Eye, Instagram, Loader2, Mail, MessageCircle, Share2, UserRound, Users } from "lucide-react";
+import { storyVideoSupported } from "@/lib/storyExport";
 import { Textarea } from "@/components/ui/textarea";
 import { personalLink } from "@/lib/templates";
+import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
  * `url` is empty while the link preview is being prepared; `imageFile` is a
  * snapshot of the card, attached when sharing through the phone's share sheet.
  */
-export default function ShareDialog({ open, onOpenChange, url, imageFile, title, invitationId, onPreview, onDownload }) {
+export default function ShareDialog({ open, onOpenChange, url, imageFile, title, invitationId, onPreview, onDownload, onStory, storyBusy, onReel, reelBusy }) {
   const ready = Boolean(url);
   const text = `You're invited! ${title ? `${title} — ` : ""}${url}`;
   const [imageSrc, setImageSrc] = useState("");
@@ -26,6 +28,7 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
+      trackEvent("invitation_share", { share_method: "copy" });
       toast.success("Link copied — paste it anywhere");
     } catch {
       window.prompt("Copy this link:", url);
@@ -39,7 +42,10 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
       } else {
         await navigator.share({ title: title || "Invitation", text: "You're invited!", url });
       }
-    } catch {}
+      trackEvent("invitation_share", { share_method: "more_apps" });
+    } catch {
+      return;
+    }
   };
   const disabled = ready ? "" : "pointer-events-none opacity-50";
 
@@ -66,11 +72,11 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"
+          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} onClick={() => trackEvent("invitation_share", { share_method: "whatsapp" })} target="_blank" rel="noreferrer"
             className={`flex items-center justify-center gap-2 rounded-full border border-[#25D366] py-2.5 text-sm text-[#128C7E] hover:bg-[#25D366]/10 ${disabled}`}>
             <MessageCircle className="h-4 w-4" /> WhatsApp
           </a>
-          <a href={`mailto:?subject=${encodeURIComponent(title ? `Invitation: ${title}` : "You're invited")}&body=${encodeURIComponent(text)}`}
+          <a href={`mailto:?subject=${encodeURIComponent(title ? `Invitation: ${title}` : "You're invited")}&body=${encodeURIComponent(text)}`} onClick={() => trackEvent("invitation_share", { share_method: "email" })}
             className={`flex items-center justify-center gap-2 rounded-full border border-stone-200 py-2.5 text-sm hover:border-stone-400 ${disabled}`}>
             <Mail className="h-4 w-4" /> Email
           </a>
@@ -87,6 +93,8 @@ export default function ShareDialog({ open, onOpenChange, url, imageFile, title,
             </button>
           ) : null}
         </div>
+
+        {(onStory || onReel) && <StoryExports onStory={onStory} busy={storyBusy} onReel={onReel} reelBusy={reelBusy} />}
 
         <PersonalLinks url={url} title={title} ready={ready} />
 
@@ -158,6 +166,36 @@ function PersonalLinks({ url, title, ready }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+// Vertical 9:16 versions for Instagram Stories and WhatsApp Status.
+function StoryExports({ onStory, busy, onReel, reelBusy }) {
+  const btn = "flex items-center justify-center gap-2 rounded-full border border-stone-200 bg-white py-2 text-xs hover:border-[#D97757] disabled:opacity-50";
+  return (
+    <div className="rounded-xl border border-stone-200 bg-gradient-to-br from-[#FDF2EC] to-white p-3" data-testid="story-exports">
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <Instagram className="h-4 w-4 text-[#D97757]" /> Instagram Story &amp; WhatsApp Status
+      </div>
+      <p className="mt-0.5 text-xs text-stone-500">Download a 9:16 Story, Status or 30-second Reel, post it, then add your link with the link sticker.</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        {onStory && (
+          <button onClick={() => onStory("image")} disabled={!!busy} className={btn} data-testid="share-story-image">
+            {busy === "image" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Story image
+          </button>
+        )}
+        {onStory && storyVideoSupported() && (
+          <button onClick={() => onStory("video")} disabled={!!busy} className={btn} data-testid="share-story-video">
+            {busy === "video" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clapperboard className="h-3.5 w-3.5" />} Story video
+          </button>
+        )}
+        {onReel && (
+          <button onClick={onReel} disabled={reelBusy} className={`${btn} col-span-2 border-[#D97757] text-[#B85C3E]`} data-testid="share-reel">
+            {reelBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Instagram className="h-3.5 w-3.5" />} Instagram Reel · 30s with music
+          </button>
+        )}
+      </div>
     </div>
   );
 }

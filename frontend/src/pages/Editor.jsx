@@ -30,12 +30,15 @@ import {
   ENVELOPE_STYLES, EFFECT_OPTIONS, MUSIC_PRESETS as FALLBACK_PRESETS, EVENT_PHOTO_QUERIES, EVENT_PHOTO_SUGGESTIONS, CURATED_PHOTO_EVENTS, photoQueryFor,
   fileUrl, shareUrl, previewLinkUrl,
 } from "@/lib/templates";
-import StockPhotoPicker from "@/components/StockPhotoPicker";
+import StockPhotoPicker, { CuratedLibrary } from "@/components/StockPhotoPicker";
 import { toPng, toJpeg } from "html-to-image";
+import { downloadBlob, storyImageBlob, storyVideoBlob, storyVideoSupported } from "@/lib/storyExport";
+import { recordReel } from "@/lib/reelExport";
+import { trackEvent } from "@/lib/analytics";
 import jsPDF from "jspdf";
 import {
   Sparkles, Download, Save, Share2, Loader2, Wand2, Trash2, Upload,
-  Users, Music, Eye, RotateCcw, ArrowLeft, Image as ImageIcon,
+  Users, Music, Eye, RotateCcw, ArrowLeft, Image as ImageIcon, Clapperboard,
 } from "lucide-react";
 
 const DEBOUNCE = 500;
@@ -53,6 +56,7 @@ export default function Editor() {
   };
   const canvasRef = useRef(null);
   const saveTimer = useRef(null);
+  const trackedSave = useRef(false);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -100,6 +104,7 @@ export default function Editor() {
           return;
         }
         setData(invRes.data);
+        trackEvent("editor_start", { source: isDraft ? "draft" : "saved_invitation" });
         // Backend presets → convert to frontend shape with backend-served URLs.
         // Add "No music" option at the top.
         const backendPresets = (presetsRes.data || []).map((p) => ({
@@ -183,6 +188,10 @@ export default function Editor() {
     if (!data) return;
     if (isDraft) {
       const ok = saveDraft(data);
+      if (ok && !trackedSave.current) {
+        trackedSave.current = true;
+        trackEvent("invitation_save", { status: "draft" });
+      }
       if (announce) ok ? toast.success("Saved in this browser") : toast.error("Your browser couldn't save the draft");
       return;
     }
@@ -191,6 +200,10 @@ export default function Editor() {
       const payload = { ...data };
       ["id", "user_id", "share_id", "created_at", "updated_at"].forEach((k) => delete payload[k]);
       await api.patch(`/invitations/${id}`, payload);
+      if (!trackedSave.current) {
+        trackedSave.current = true;
+        trackEvent("invitation_save", { status: "success" });
+      }
       if (announce) toast.success("Saved");
     } catch {
       if (announce) toast.error("Save failed");
@@ -286,6 +299,7 @@ export default function Editor() {
     try {
       const url = await toPng(canvasRef.current, { pixelRatio: 2, cacheBust: true });
       downloadDataUrl(url, `${safeName(data.title)}.png`);
+      trackEvent("invitation_download", { file_type: "png" });
     } catch { toast.error("PNG export failed"); }
   };
   const exportJpg = async () => {
@@ -293,6 +307,7 @@ export default function Editor() {
     try {
       const url = await toJpeg(canvasRef.current, { pixelRatio: 2, cacheBust: true, quality: 0.95 });
       downloadDataUrl(url, `${safeName(data.title)}.jpg`);
+      trackEvent("invitation_download", { file_type: "jpg" });
     } catch { toast.error("JPG export failed"); }
   };
   const exportPdf = async () => {
@@ -302,7 +317,42 @@ export default function Editor() {
       const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: [600, 800] });
       pdf.addImage(url, "PNG", 0, 0, 600, 800);
       pdf.save(`${safeName(data.title)}.pdf`);
+      trackEvent("invitation_download", { file_type: "pdf" });
     } catch { toast.error("PDF export failed"); }
+  };
+  // 9:16 Instagram Story / WhatsApp Status versions of the card.
+  const [storyBusy, setStoryBusy] = useState("");
+  const exportStory = async (kind) => {
+    if (needAccount("download your invitation")) return;
+    setStoryBusy(kind);
+    try {
+      const card = await toPng(canvasRef.current, { pixelRatio: 2, cacheBust: true });
+      if (kind === "video") {
+        toast.message("Recording your 6-second Story video…");
+        const { blob, ext } = await storyVideoBlob(card);
+        downloadBlob(blob, `${safeName(data.title)}-story.${ext}`);
+      } else {
+        downloadBlob(await storyImageBlob(card), `${safeName(data.title)}-story.png`);
+      }
+      trackEvent("invitation_download", { file_type: kind === "video" ? "story_video" : "story_image" });
+    } catch { toast.error("Story export failed"); }
+    finally { setStoryBusy(""); }
+  };
+  // 30-second Instagram Reel: opening animation, card, details and music.
+  const [reelProgress, setReelProgress] = useState(null);
+  const exportReel = async () => {
+    if (needAccount("download your invitation")) return;
+    if (reelProgress !== null) return;
+    setReelProgress(0);
+    try {
+      const card = isPremium ? "" : await toPng(canvasRef.current, { pixelRatio: 2, cacheBust: true });
+      const { blob, ext, usedOwnMusic } = await recordReel(data, card, setReelProgress);
+      downloadBlob(blob, `${safeName(data.title)}-reel.${ext}`);
+      if (data.music_url && !usedOwnMusic) toast.message("Your music couldn't be added from here, so the Reel uses a soft melody instead.");
+      else toast.success("Reel ready — upload it to Instagram");
+      trackEvent("invitation_download", { file_type: "reel" });
+    } catch { toast.error("Reel export failed"); }
+    finally { setReelProgress(null); }
   };
   const flushSave = async () => {
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
@@ -565,9 +615,12 @@ export default function Editor() {
               <section>
                 <div className="chip-label mb-3 flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5" /> Photos on canvas</div>
                 {isDraft ? (
-                  <Button variant="outline" className="w-full rounded-full" onClick={() => needAccount("add free stock photos")} data-testid="draft-stock-photos-btn">
-                    <ImageIcon className="mr-2 h-4 w-4" /> Browse free stock photos
-                  </Button>
+                  <>
+                    <CuratedLibrary onPick={addPhotoFromLibrary} />
+                    <Button variant="outline" size="sm" className="mt-3 w-full rounded-full" onClick={() => needAccount("search more free stock photos")} data-testid="draft-stock-photos-btn">
+                      <ImageIcon className="mr-2 h-4 w-4" /> Search more free photos
+                    </Button>
+                  </>
                 ) : (
                 <StockPhotoPicker
                   themeQuery={photoQuery}
@@ -739,9 +792,16 @@ export default function Editor() {
                 <Share2 className="mr-1.5 h-4 w-4" /> Share
               </Button>
               {isPremium ? (
-                <Button variant="ghost" size="sm" onClick={() => setPreviewKey((k) => k + 1)} className="rounded-full">
-                  <RotateCcw className="mr-1.5 h-4 w-4" /> Replay opening
-                </Button>
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => setPreviewKey((k) => k + 1)} className="rounded-full">
+                    <RotateCcw className="mr-1.5 h-4 w-4" /> Replay opening
+                  </Button>
+                  {storyVideoSupported() && (
+                    <Button size="sm" onClick={exportReel} className="rounded-full bg-[#1A1A1A] text-white hover:bg-[#D97757]" data-testid="premium-reel-btn">
+                      <Clapperboard className="mr-1.5 h-4 w-4" /> Reel
+                    </Button>
+                  )}
+                </>
               ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -753,6 +813,13 @@ export default function Editor() {
                   <DropdownMenuItem onClick={exportPng} data-testid="export-png">Download PNG</DropdownMenuItem>
                   <DropdownMenuItem onClick={exportJpg} data-testid="export-jpg">Download JPG</DropdownMenuItem>
                   <DropdownMenuItem onClick={exportPdf} data-testid="export-pdf">Download PDF</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => exportStory("image")} data-testid="export-story-image">Story / Status image (9:16)</DropdownMenuItem>
+                  {storyVideoSupported() && (
+                    <>
+                      <DropdownMenuItem onClick={() => exportStory("video")} data-testid="export-story-video">Story / Status video (9:16)</DropdownMenuItem>
+                      <DropdownMenuItem onClick={exportReel} data-testid="export-reel">Instagram Reel · 30s with music</DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
               )}
@@ -783,6 +850,18 @@ export default function Editor() {
           )}
         </main>
       </div>
+      {reelProgress !== null && (
+        <div className="fixed bottom-6 left-1/2 z-50 w-72 -translate-x-1/2 rounded-2xl bg-[#1A1A1A] p-4 text-white shadow-2xl" data-testid="reel-progress">
+          <div className="flex items-center justify-between text-sm">
+            <span className="flex items-center gap-2"><Clapperboard className="h-4 w-4 text-[#E8A27C]" /> Recording your Reel…</span>
+            <span>{Math.round(reelProgress * 100)}%</span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full bg-[#E8A27C] transition-[width] duration-300" style={{ width: `${reelProgress * 100}%` }} />
+          </div>
+          <p className="mt-2 text-[11px] text-white/60">Keep this tab open — it takes about 30 seconds.</p>
+        </div>
+      )}
       <AccountGate reason={gate} onClose={() => setGate(null)} />
       <ShareDialog
         open={shareOpen}
@@ -793,6 +872,10 @@ export default function Editor() {
         invitationId={id}
         onPreview={previewAsGuest}
         onDownload={isPremium ? undefined : exportPng}
+        onStory={isPremium ? undefined : exportStory}
+        storyBusy={storyBusy}
+        onReel={storyVideoSupported() ? exportReel : undefined}
+        reelBusy={reelProgress !== null}
       />
     </div>
   );

@@ -36,6 +36,7 @@ jobs:
         env:
           CI: false
           REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL }}
+          REACT_APP_GA4_MEASUREMENT_ID: ${{ vars.REACT_APP_GA4_MEASUREMENT_ID }}
         run: yarn build
 
       - name: SPA fallback (404.html)

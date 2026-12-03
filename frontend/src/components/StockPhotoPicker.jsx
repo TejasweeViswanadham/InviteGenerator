@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import api, { errorMessage } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PHOTO_LIBRARY } from "@/lib/templates";
+import { PHOTO_LIBRARY, PHOTO_LIBRARY_LABELS } from "@/lib/templates";
 import { Loader2, Search } from "lucide-react";
 
 /**
@@ -15,7 +15,7 @@ import { Loader2, Search } from "lucide-react";
  * search anything else, as photos or illustrations. `suggestions` adds extra search
  * chips and `curated` asks for Pixabay's Editor's Choice (both used for events whose
  * stock photos skew towards people). If photo search isn't configured on the server,
- * it falls back to the small built-in PHOTO_LIBRARY.
+ * only the curated free PHOTO_LIBRARY is offered.
  */
 export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions = [], curated = false, onPick }) {
   const [input, setInput] = useState(themeQuery);
@@ -29,6 +29,7 @@ export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions =
   const [unavailable, setUnavailable] = useState(false);
   const [provider, setProvider] = useState("");
   const [importing, setImporting] = useState(null); // id of the photo being copied in
+  const [mode, setMode] = useState("library");
 
   const restart = (next) => {
     setInput(next.query);
@@ -61,7 +62,8 @@ export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions =
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err?.response?.status === 503) setUnavailable(true);
+        // Not configured (503) or no reachable photo API: offer the free library instead.
+        if (!err?.response || [404, 502, 503].includes(err.response.status)) setUnavailable(true);
         else setError(errorMessage(err, "Couldn't load photos"));
       })
       .finally(() => !cancelled && setLoading(false));
@@ -91,16 +93,28 @@ export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions =
     }
   };
 
-  if (unavailable) {
+  const modeSwitch = (
+    <div className="mb-2 grid grid-cols-2 rounded-full bg-stone-100 p-0.5 text-xs" data-testid="photo-source-switch">
+      {[["library", "Free library"], ["search", "Live search"]].map(([k, label]) => (
+        <button key={k} onClick={() => setMode(k)}
+          className={`rounded-full py-1.5 smooth ${mode === k ? "bg-white font-medium text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+          data-testid={`photo-source-${k}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mode === "library" || unavailable) {
     return (
-      <div className="grid grid-cols-4 gap-2">
-        {Object.values(PHOTO_LIBRARY).flat().map((url) => (
-          <button key={url} onClick={() => onPick(url)}
-            className="overflow-hidden rounded-lg border border-stone-200 smooth hover:border-[#D97757]"
-            data-testid="photo-lib-btn">
-            <img src={url} alt="" className="h-16 w-full object-cover" />
-          </button>
-        ))}
+      <div data-testid="stock-photo-picker">
+        {modeSwitch}
+        {mode === "search" && unavailable && (
+          <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800" data-testid="live-search-unavailable">
+            Live photo search isn't switched on yet — pick from the free library below.
+          </p>
+        )}
+        <CuratedLibrary onPick={onPick} />
       </div>
     );
   }
@@ -116,6 +130,7 @@ export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions =
 
   return (
     <div data-testid="stock-photo-picker">
+      {modeSwitch}
       {provider !== "pexels" && (
         <div className="mb-2 grid grid-cols-2 rounded-full border border-stone-200 p-0.5 text-xs">
           {[["photo", "Photos"], ["illustration", "Illustrations"]].map(([k, label]) => (
@@ -182,6 +197,37 @@ export default function StockPhotoPicker({ themeQuery, eventQuery, suggestions =
       <p className="mt-2 text-[10px] text-stone-400">
         {curatedMode && provider === "pixabay" ? "Editor's picks · " : ""}Free images from{" "}
         <a href={credit.href} target="_blank" rel="noreferrer" className="underline hover:text-[#D97757]">{credit.name}</a>
+      </p>
+    </div>
+  );
+}
+
+// Hand-picked free images (app artwork + Unsplash), grouped by theme.
+export function CuratedLibrary({ onPick }) {
+  const groups = Object.keys(PHOTO_LIBRARY);
+  const [group, setGroup] = useState(groups[0]);
+  return (
+    <div data-testid="curated-library">
+      <div className="flex flex-wrap gap-1.5">
+        {groups.map((g) => (
+          <button key={g} onClick={() => setGroup(g)}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] smooth ${group === g ? "border-[#D97757] bg-[#D97757]/10 text-[#D97757]" : "border-stone-200 text-stone-600 hover:border-[#D97757]"}`}
+            data-testid={`curated-group-${g}`}>
+            {PHOTO_LIBRARY_LABELS[g] || g}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {PHOTO_LIBRARY[group].map((url) => (
+          <button key={url} onClick={() => onPick(url)}
+            className="overflow-hidden rounded-lg border border-stone-200 smooth hover:border-[#D97757]"
+            data-testid="photo-lib-btn">
+            <img src={url} alt="" loading="lazy" className="h-20 w-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[10px] text-stone-400">
+        Free to use · photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer" className="underline hover:text-[#D97757]">Unsplash</a>, artwork by InviteCraft
       </p>
     </div>
   );
