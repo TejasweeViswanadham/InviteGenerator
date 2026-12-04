@@ -6,10 +6,15 @@ import royal from "./royal";
 import floral from "./floral";
 import minimal from "./minimal";
 import { garden, palace, editorial, jasmine, boho } from "./collection";
+import { midnight, marigold, tanjore, lovestory } from "./batch2";
 
-export const DESIGNS = { temple, royal, floral, minimal, garden, palace, editorial, jasmine, boho };
+export const DESIGNS = { temple, royal, floral, minimal, garden, palace, editorial, jasmine, boho, midnight, marigold, tanjore, lovestory };
 
 export const PREMIUM_DESIGNS = [
+  { id: "midnight", label: "Midnight Gold", defaultTheme: "emeraldnoir" },
+  { id: "marigold", label: "Marigold Mela", defaultTheme: "marigold" },
+  { id: "tanjore", label: "Tanjore Gold", defaultTheme: "tanjore" },
+  { id: "lovestory", label: "Love Story", defaultTheme: "film" },
   { id: "sacred", label: "Sacred Vows", defaultTheme: "maroon" },
   { id: "temple", label: "Temple Heritage", defaultTheme: "kumkum" },
   { id: "royal", label: "Royal Palace", defaultTheme: "rajwada" },

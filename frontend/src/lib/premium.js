@@ -69,6 +69,16 @@ THEMES.editorial = { label: "Newsprint & Vermilion", primary: "#B23A2E", primary
 THEMES.jasmine = { label: "Brass, Leaf & Kumkum", primary: "#8A1F1F", primaryDark: "#5A1010", gold: "#C08A2E", goldLight: "#F5D88A", paper: "#FFF8E8", ink: "#3D2A12" };
 THEMES.terracotta = { label: "Terracotta & Sand", primary: "#B9603F", primaryDark: "#6E3322", gold: "#C9A27A", goldLight: "#F2E2CC", paper: "#F6EEE4", ink: "#3B2A22" };
 
+// Palettes for the showcase designs (batch 2); any design can use them.
+THEMES.emeraldnoir = { label: "Emerald Noir & Gold", primary: "#123B30", primaryDark: "#06120E", gold: "#D4AF5A", goldLight: "#F3DC9B", paper: "#0A1713", ink: "#EDE6D3" };
+THEMES.onyx = { label: "Onyx & Gold", primary: "#2A2A2A", primaryDark: "#0A0A0A", gold: "#CDA85C", goldLight: "#F0DCA0", paper: "#0E0E10", ink: "#EEE7D7" };
+THEMES.marigold = { label: "Marigold & Rani Pink", primary: "#BE185D", primaryDark: "#7C1D12", gold: "#F59E0B", goldLight: "#FDE68A", paper: "#FFF7ED", ink: "#4A1C0B" };
+THEMES.mehendi = { label: "Mehendi Green & Saffron", primary: "#3F6212", primaryDark: "#1A2E05", gold: "#EA580C", goldLight: "#FED7AA", paper: "#FBFDF2", ink: "#1F2A10" };
+THEMES.tanjore = { label: "Tanjore Kumkum & Gold", primary: "#7A1F1F", primaryDark: "#4A0F12", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#FBF3E2", ink: "#3B1D12" };
+THEMES.tanjoregreen = { label: "Tanjore Emerald & Gold", primary: "#1F4D3A", primaryDark: "#0F2A1F", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#F7F2E2", ink: "#22301F" };
+THEMES.film = { label: "Rose & Cream", primary: "#9F1239", primaryDark: "#4C0519", gold: "#D4A373", goldLight: "#FAEDCD", paper: "#FEFAE0", ink: "#3A2E2A" };
+THEMES.polaroid = { label: "Sage & Sand", primary: "#5F7A61", primaryDark: "#2F4231", gold: "#C9A27A", goldLight: "#EFE3CF", paper: "#FAF7F0", ink: "#2F3A30" };
+
 export const themeOf = (key) => THEMES[key] || THEMES.maroon;
 
 const ornate = (name) => appAssetPath(`/backgrounds/${name}.svg`);
@@ -655,3 +665,78 @@ PREMIUM_TEMPLATES.push(
   const i = PREMIUM_TEMPLATES.findIndex((t) => t.id === "premium-boho-terracotta");
   if (i >= 0) PREMIUM_TEMPLATES.splice(i, 1);
 }
+
+// Showcase templates (batch 2): one per new design, each with its own wording.
+PREMIUM_TEMPLATES.push(
+  premiumTpl("premium-midnight-emerald", "Midnight Gold · Emerald Noir", "midnight", "emeraldnoir", "curtain", ["sparkles"], {
+    seal_symbol: "T&I", invocation: "An evening in black and gold", hero_image: unsplash(U.couple, 1100), hero_focus: "center 35%",
+    blessing_line: "The Mehra and Kapoor families request the pleasure of your company at the wedding of",
+    bride: "Tara Mehra", groom: "Ishaan Kapoor", date_line: "Saturday · 18 · December · 2027", time_line: "Black-tie dinner from 7:30 PM", extra_line: "",
+    place_line: "The Taj Mahal Palace, Mumbai",
+    story_title: "A night to remember", story_quote: "Some nights are meant to last forever.",
+    story_text: "We met at a gallery opening in Colaba and talked until the lights went out. Seven years later, we'd love you beside us for the night we promise each other forever.",
+    events: [
+      newEvent({ name: "Cocktail Soirée", date: "Friday, 17 Dec 2027", time: "8:00 PM", venue: "Sea Lounge, The Taj", note: "Dress code: midnight glam." }),
+      newEvent({ name: "Mehendi & Sangeet", date: "Saturday, 18 Dec 2027", time: "12:00 PM", venue: "Crystal Room", note: "Emerald, gold and dancing." }),
+      newEvent({ name: "The Wedding", date: "Saturday, 18 Dec 2027", time: "7:30 PM", venue: "The Ballroom", note: "Pheras followed by a black-tie dinner." }),
+    ],
+    venue: { title: "The venue", name: "The Taj Mahal Palace", address: "Apollo Bunder, Colaba, Mumbai, Maharashtra 400001", photo: unsplash(U.table), map_query: "The Taj Mahal Palace Mumbai" },
+    countdown_at: "2027-12-18T19:30", gallery: [unsplash(U.couple), unsplash(U.rings), unsplash(U.hands), unsplash(U.bride), unsplash(U.table)],
+    blessings_text: "Your presence is the finest gift. Raise a glass with us to forever.",
+    family: "With love, the Mehra & Kapoor families", closing: "Tara & Ishaan",
+  }, "Tara & Ishaan"),
+  premiumTpl("premium-marigold-mela", "Marigold Mela · Marigold & Rani Pink", "marigold", "marigold", "diya", ["petals"], {
+    seal_symbol: "R&K", invocation: "Shree Ganeshaya Namah", hero_image: unsplash(U.bride, 900), hero_focus: "center 30%",
+    blessing_line: "With the blessings of our elders, the Shah and Patel families joyfully invite you to celebrate",
+    bride: "Riya Shah", groom: "Karan Patel", date_line: "Sunday · 23 · January · 2028", time_line: "Hast Melap at 11:15 AM", extra_line: "",
+    place_line: "The House of MG, Ahmedabad",
+    story_title: "Rang de, rang de", story_quote: "Life's too short for one colour.",
+    story_text: "From a Navratri garba circle in 2019 to forever — we're bringing all the colour, music and marigolds. Come dance with us!",
+    events: [
+      newEvent({ name: "Ganesh Sthapana", date: "Friday, 21 Jan 2028", time: "10:00 AM", venue: "Shah residence", note: "Family puja and lunch." }),
+      newEvent({ name: "Mehendi", date: "Friday, 21 Jan 2028", time: "4:00 PM", venue: "The Courtyard", note: "Henna, chaat and dhol." }),
+      newEvent({ name: "Garba Night", date: "Saturday, 22 Jan 2028", time: "8:00 PM", venue: "The Lawns", note: "Wear your brightest chaniya choli!" }),
+      newEvent({ name: "Haldi", date: "Sunday, 23 Jan 2028", time: "8:00 AM", venue: "The Courtyard", note: "Wear yellow — expect to get messy." }),
+      newEvent({ name: "Wedding", date: "Sunday, 23 Jan 2028", time: "11:15 AM", venue: "The Mandap", note: "Hast Melap and pheras, lunch to follow." }),
+    ],
+    venue: { title: "The venue", name: "The House of MG", address: "Lal Darwaja, Ahmedabad, Gujarat 380001", photo: unsplash(U.mandap), map_query: "The House of MG Ahmedabad" },
+    countdown_at: "2028-01-23T11:15", gallery: [unsplash(U.hands), unsplash(U.mandap), unsplash(U.bride), unsplash(U.couple)],
+    blessings_text: "Come with your family, your dancing shoes and your blessings — we can't wait to celebrate with you.",
+    family: "With love, the Shah & Patel families", closing: "Padharo saa!",
+  }, "Riya & Karan"),
+  premiumTpl("premium-tanjore-kalyanam", "Tanjore Gold · Kumkum & Gold", "tanjore", "tanjore", "doors", ["petals"], {
+    seal_symbol: "ॐ", invocation: "Sri Ranganatha Swamy Thunai", hero_image: ART["Vishnu–Lakshmi"].url, hero_focus: ART["Vishnu–Lakshmi"].focus,
+    blessing_line: "With the divine blessings of Sri Ranganathar and Thayar, and our elders, we invite you to the Thirumanam of",
+    bride: "Selvi. Janani", groom: "Thiru. Karthik", date_line: "Thursday · 10 · February · 2028", time_line: "Muhurtham · 7:30 – 9:00 AM", extra_line: "Meena Lagnam",
+    place_line: "Sri Rajarajeswari Kalyana Mandapam, Thanjavur",
+    story_title: "Kalyanam", story_quote: "Maangalyam thanthunaanena",
+    story_text: "In the shadow of the Big Temple, with nadaswaram, mantras and the blessings of both families, Janani and Karthik begin their journey together.",
+    events: [
+      newEvent({ name: "Nichayathartham", date: "Tuesday, 8 Feb 2028", time: "6:00 PM", venue: "Sangam Hotel, Thanjavur", note: "Exchange of thamboolam." }),
+      newEvent({ name: "Vratham & Nalangu", date: "Wednesday, 9 Feb 2028", time: "10:00 AM", venue: "Kalyana Mandapam", note: "Games, songs and turmeric blessings." }),
+      newEvent({ name: "Muhurtham", date: "Thursday, 10 Feb 2028", time: "7:30 – 9:00 AM", venue: "Kalyana Mandapam", note: "Kanyadanam, Mangalya Dharanam and Saptapadi." }),
+      newEvent({ name: "Reception", date: "Thursday, 10 Feb 2028", time: "7:00 PM", venue: "Kalyana Mandapam", note: "Dinner with Carnatic music." }),
+    ],
+    venue: { title: "In the temple town", name: "Sri Rajarajeswari Kalyana Mandapam", address: "Medical College Road, Thanjavur, Tamil Nadu 613004", photo: unsplash("1582510003544-4d00b7f74220"), map_query: "Medical College Road, Thanjavur" },
+    countdown_at: "2028-02-10T07:30", gallery: galleryOf("Vishnu–Lakshmi", "Gaja Lakshmi", "Srinivasa Kalyanam", "Kolam"),
+    blessings_text: "May Sri Ranganathar and Thayar bless the couple with a long, prosperous and joyful life together.",
+    family: "With respects, the Iyengar & Raghavan families", closing: "Sarvam Krishnarpanam",
+  }, "Janani & Karthik"),
+  premiumTpl("premium-lovestory-film", "Love Story · Rose & Cream", "lovestory", "film", "envelope", ["flowers"], {
+    seal_symbol: "♥", invocation: "Our story so far", hero_image: unsplash(U.couple, 1000), hero_focus: "center 35%",
+    blessing_line: "After seven years, two cities and one very long-distance phone bill, we're getting married!",
+    bride: "Sneha Rao", groom: "Aarav Menon", date_line: "Saturday · 6 · November · 2027", time_line: "Ceremony at 6:00 PM", extra_line: "",
+    place_line: "Taj West End, Bengaluru",
+    story_title: "How it happened", story_quote: "You had me at ‘is this seat taken?’",
+    story_text: "We met on a delayed train from Chennai in 2020. A shared samosa turned into a six-hour conversation. Two years of long distance taught us patience. He proposed at the same station, under the same clock. Now we're saying forever — and we want you there.",
+    events: [
+      newEvent({ name: "Mehendi & Music", date: "Friday, 5 Nov 2027", time: "4:00 PM", venue: "The Garden Terrace", note: "Henna, filter coffee and old Hindi songs." }),
+      newEvent({ name: "The Wedding", date: "Saturday, 6 Nov 2027", time: "6:00 PM", venue: "The Banyan Lawn", note: "Ceremony under the 150-year-old banyan." }),
+      newEvent({ name: "After Party", date: "Saturday, 6 Nov 2027", time: "9:30 PM", venue: "Blue Bar", note: "Bring your dancing shoes." }),
+    ],
+    venue: { title: "The venue", name: "Taj West End", address: "Race Course Road, Bengaluru, Karnataka 560001", photo: unsplash(U.table), map_query: "Taj West End Bengaluru" },
+    countdown_at: "2027-11-06T18:00", gallery: [unsplash(U.couple), unsplash(U.hands), unsplash(U.rings), unsplash(U.bride), unsplash(U.table), unsplash(U.mandap)],
+    blessings_text: "Thank you for being part of our story. Write us a note — we'll read them all on our first morning as husband and wife.",
+    family: "With love, the Rao & Menon families", closing: "Chapter one begins",
+  }, "Sneha & Aarav"),
+);

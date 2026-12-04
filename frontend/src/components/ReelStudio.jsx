@@ -33,14 +33,14 @@ const CAPTIONS = {
 
 // Designs that appear in the showcase, in order.
 const SHOWCASE = [
-  { id: "premium-royal-rajwada" },
+  { id: "premium-midnight-emerald" },
+  { id: "premium-tanjore-kalyanam" },
   { id: "st-arch-shiv-shakti" },
-  { id: "premium-temple-kumkum" },
-  { id: "premium-floral-blush" },
+  { id: "premium-marigold-mela" },
+  { id: "premium-royal-rajwada" },
+  { id: "premium-lovestory-film" },
   { id: "st-frame-temple-red" },
-  { id: "premium-palace-night" },
-  { id: "st-arch-nikah" },
-  { id: "premium-minimal-ink" },
+  { id: "premium-floral-blush" },
 ];
 
 const byId = (id) => PREMIUM_TEMPLATES.find((t) => t.id === id) || TEMPLATES.find((t) => t.id === id);
