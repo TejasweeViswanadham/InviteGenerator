@@ -16,12 +16,12 @@ const SITE = () => `${window.location.origin}${appBasePath()}`;
 const bioLink = () => `${SITE()}/our-work?utm_source=instagram&utm_medium=social&utm_campaign=launch_kit`;
 
 const CAPTIONS = [
-  { tag: "Order", text: "Your wedding invite, designed for you 💌 Tell us your names, Muhurtham and venue — we design a beautiful invite card or a full wedding website, in your language. DM us “INVITE” to start." },
-  { tag: "Website", text: "Not a PDF — a whole wedding website 💍 Temple-door opening, every function, live countdown, directions and one-tap RSVP. DM us “INVITE” and we'll design yours." },
-  { tag: "Languages", text: "Invitations in తెలుగు, தமிழ், हिन्दी and English — with the right blessings, fonts and family wording. Because Ammamma should be able to read it too. DM us “INVITE”." },
-  { tag: "RSVP", text: "No more “who's coming?” spreadsheets. Guests tap your invite, RSVP in seconds and you see every reply in one place. DM us “INVITE” to get yours." },
-  { tag: "Personal", text: "Every guest gets their own link: “Dear Lakshmi Aunty, you're invited.” A small touch your family will remember. DM us “INVITE” ✨" },
-  { tag: "Celebrations", text: "Not just weddings: engagements, Haldi, Sangeet, birthdays, baby showers, Griha Pravesh and anniversaries. Beautiful invites for every celebration — DM us “INVITE”." },
+  { tag: "Order", text: "Your wedding invite, designed for you 💌 Tell us your names, Muhurtham and venue — we design a beautiful invite card or a full wedding website, in your language. Comment “INVITE” and we'll send you the link." },
+  { tag: "Website", text: "Not a PDF — a whole wedding website 💍 Temple-door opening, every function, live countdown, directions and one-tap RSVP. Comment “INVITE” and we'll send you the link. and we'll design yours." },
+  { tag: "Languages", text: "Invitations in తెలుగు, தமிழ், हिन्दी and English — with the right blessings, fonts and family wording. Because Ammamma should be able to read it too. Comment “INVITE” and we'll send you the link." },
+  { tag: "RSVP", text: "No more “who's coming?” spreadsheets. Guests tap your invite, RSVP in seconds and you see every reply in one place. Comment “INVITE” and we'll send you the link." },
+  { tag: "Personal", text: "Every guest gets their own link: “Dear Lakshmi Aunty, you're invited.” A small touch your family will remember. Comment “INVITE” and we'll send you the link. ✨" },
+  { tag: "Celebrations", text: "Not just weddings: engagements, Haldi, Sangeet, birthdays, baby showers, Griha Pravesh and anniversaries. Beautiful invites for every celebration — Comment “INVITE” and we'll send you the link." },
 ];
 
 const HASHTAGS = {
@@ -95,7 +95,7 @@ function PostRsvp() {
             <li key={r} className="flex items-start gap-4"><span className="mt-2 h-4 w-4 shrink-0 rounded-full bg-[#D97757]" />{r}</li>
           ))}
         </ul>
-        <div className="mt-14" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 28, color: "#6B6B6B" }}>DM us “INVITE” · link in bio</div>
+        <div className="mt-14" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 28, color: "#6B6B6B" }}>Comment “INVITE” for the link</div>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ function PostCelebrations() {
         <div style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: "0.35em", fontSize: 26, color: "#F3C25B" }}>MORE REASONS TO CELEBRATE</div>
         <div>
           <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 96, lineHeight: 1.05 }}>Weddings. Birthdays. Griha Pravesh. Anniversaries.</h2>
-          <div className="mt-8" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>Beautiful invites for every occasion · DM us “INVITE”</div>
+          <div className="mt-8" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 34 }}>Beautiful invites for every occasion · Comment “INVITE”</div>
         </div>
       </div>
     </div>
@@ -181,7 +181,7 @@ export default function InstagramKit() {
         <span className="chip-label flex items-center gap-2"><Instagram className="h-3.5 w-3.5" /> Instagram launch kit</span>
         <h1 className="font-display mt-2 text-4xl sm:text-5xl lg:text-6xl" data-testid="kit-title">Promote InviteCraft on Instagram</h1>
         <p className="mt-3 max-w-2xl text-sm text-stone-600 sm:text-base">
-          Promo Reels made from our real designs, ready-to-post Stories and feed posts, captions, hashtags and a two-week plan. Everything ends with “DM us INVITE”, so families come to you to order.
+          Promo Reels made from our real designs, ready-to-post Stories and feed posts, captions, hashtags and a two-week plan. Reels end with “Comment INVITE”, so families come to you to order.
         </p>
 
         <div className="mt-8 flex max-w-2xl items-center gap-2 rounded-2xl border border-stone-200 bg-white p-3" data-testid="kit-bio-link">

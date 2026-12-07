@@ -1,5 +1,5 @@
 // Reel Studio (Instagram kit): records promo Reels for InviteCraft's own
-// Instagram from our real designs, each ending "DM us INVITE · link in bio".
+// Instagram from our real designs, each ending "Comment INVITE and we'll send you the link".
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
@@ -24,11 +24,12 @@ const KINDS = [
   { id: "customer", label: "Customer invite", time: "24–30s", about: "A Reel of an invite you designed for a client (with their permission)." },
 ];
 
+// {kw} is replaced with the comment keyword.
 const CAPTIONS = {
-  showcase: "Which one would you send to your family? 💌 Premium wedding websites and invite cards — designed for you, in your language. DM us “INVITE” to order yours ✨",
-  beforeAfter: "You send us the details, we send you an invite your family will remember 💛 Telugu · Tamil · Hindi · English. DM us “INVITE” to start.",
-  walkthrough: "Not a PDF — a whole wedding website 💍 Opening animation, every function, live countdown, directions and one-tap RSVP. DM us “INVITE” to get yours.",
-  customer: "Designed with love for a beautiful couple 💐 Want one like this for your celebration? DM us “INVITE” ✨",
+  showcase: "POV: your wedding invite makes everyone cry happy tears 🥹💗 Premium wedding websites and invite cards — designed for you, in your language. Comment “{kw}” and we'll send you the link 💌",
+  beforeAfter: "You send us one message, we send you an invite your family will remember 💛 Telugu · Tamil · Hindi · English. Comment “{kw}” and we'll send you the details.",
+  walkthrough: "Not just an invite — your whole wedding in one link 💍 Opening animation, every function, live countdown, directions and one-tap RSVP. Comment “{kw}” and we'll send you the link.",
+  customer: "Designed with love for a beautiful couple 💐 Want one like this for your celebration? Comment “{kw}” and we'll send you the link ✨",
 };
 
 // Designs that appear in the showcase, in order.
@@ -75,6 +76,7 @@ export default function ReelStudio() {
   const [mine, setMine] = useState([]);
   const [mineId, setMineId] = useState("");
   const [consent, setConsent] = useState(false);
+  const [keyword, setKeyword] = useState("INVITE");
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState(null);
@@ -125,6 +127,7 @@ export default function ReelStudio() {
     if (kind === "customer" && (!chosenMine || !consent)) return;
     setResult(null);
     setProgress(0);
+    const kw = (keyword.trim() || "INVITE").toUpperCase();
     try {
       let out;
       if (kind === "showcase") {
@@ -139,31 +142,31 @@ export default function ReelStudio() {
           slides.push({ src, label: designLabel(tpl), sub: tpl.premium ? "Wedding website" : "Invitation card", kind: tpl.premium ? "phone" : "card" });
         }
         setBusy("Recording your Reel…");
-        out = await recordShowcase({ slides, hookText }, setProgress);
+        out = await recordShowcase({ slides, hookText, keyword: kw }, setProgress);
       } else if (kind === "beforeAfter") {
         setBusy("Preparing the invite…");
         const tpl = byId("st-arch-gaja-lakshmi");
         const [d, ...rest] = ba.date.split("·");
         const src = await snapCard(cardData(tpl, { title: ba.names, date_text: d.trim(), time_text: rest.join("·").trim() || tpl.data.time_text, venue: ba.venue }));
         setBusy("Recording your Reel…");
-        out = await recordBeforeAfter({ src, hookText, details: ["Hi! We'd love a wedding invite", ba.names, ba.date, ba.venue] }, setProgress);
+        out = await recordBeforeAfter({ src, hookText, keyword: kw, details: ["Hi! We'd love a wedding invite", ba.names, ba.date, ba.venue] }, setProgress);
       } else if (kind === "walkthrough") {
         setBusy("Preparing the website…");
         const tpl = byId(walkId);
         const src = await snapSite(tpl.data);
         setBusy("Recording your Reel…");
-        out = await recordWalkthrough({ src, hookText, color: themeOf(tpl.data.theme).primary }, setProgress);
+        out = await recordWalkthrough({ src, hookText, keyword: kw, color: themeOf(tpl.data.theme).primary }, setProgress);
       } else {
         setBusy("Preparing the invite…");
         const { data } = await api.get(`/invitations/${chosenMine.id}`);
         if (data.layout === "premium") {
           const src = await snapSite(data);
           setBusy("Recording your Reel…");
-          out = await recordWalkthrough({ src, hookText: hookText || "Designed for a beautiful couple", color: themeOf(data.theme).primary }, setProgress);
+          out = await recordWalkthrough({ src, hookText: hookText || "Designed for a beautiful couple", keyword: kw, color: themeOf(data.theme).primary }, setProgress);
         } else {
           const src = await snapCard(data);
           setBusy("Recording your Reel…");
-          out = await recordReel(data, src, setProgress, { promo: true });
+          out = await recordReel(data, src, setProgress, { promo: true, keyword: kw });
         }
       }
       setResult({ ...out, url: URL.createObjectURL(out.blob), kind });
@@ -178,8 +181,9 @@ export default function ReelStudio() {
   };
 
   const save = () => result && downloadBlob(result.blob, `invitecraft-${result.kind}-reel.${result.ext}`);
+  const caption = CAPTIONS[kind].replaceAll("{kw}", (keyword.trim() || "INVITE").toUpperCase());
   const copyCaption = async () => {
-    try { await navigator.clipboard.writeText(CAPTIONS[kind]); toast.success("Caption copied"); } catch { window.prompt("Copy this caption:", CAPTIONS[kind]); }
+    try { await navigator.clipboard.writeText(caption); toast.success("Caption copied"); } catch { window.prompt("Copy this caption:", caption); }
   };
 
   return (
@@ -188,7 +192,7 @@ export default function ReelStudio() {
         <div>
           <span className="chip-label flex items-center gap-2"><Clapperboard className="h-3.5 w-3.5" /> Reel Studio</span>
           <h2 className="font-display mt-1 text-3xl sm:text-4xl">Promo Reels that bring orders</h2>
-          <p className="mt-2 max-w-2xl text-sm text-stone-600">Made from our real designs, 9:16 with music, ending with <b>“DM us INVITE · link in bio”</b>. Keep this tab in front (don't switch tabs or minimise) while it records, so the video stays smooth.</p>
+          <p className="mt-2 max-w-2xl text-sm text-stone-600">Made from our real designs, 9:16 with music, ending with <b>“Comment {(keyword.trim() || "INVITE").toUpperCase()} and we'll send you the link”</b>. Comments push your Reel to more people — reply to each one with the link. Keep this tab in front (don't switch tabs or minimise) while it records, so the video stays smooth.</p>
         </div>
       </div>
 
@@ -216,6 +220,11 @@ export default function ReelStudio() {
               <Input className="mt-2 rounded-xl" value={customHook} onChange={(e) => setCustomHook(e.target.value)} maxLength={80} placeholder="…or write your own opening line" data-testid="reel-hook-input" />
             </div>
           )}
+
+          <label className="block max-w-xs">
+            <span className="chip-label">Comment keyword</span>
+            <Input className="mt-2 rounded-xl uppercase" value={keyword} maxLength={12} onChange={(e) => setKeyword(e.target.value.replace(/[^\p{L}\p{N}]/gu, ""))} data-testid="reel-keyword" />
+          </label>
 
           {kind === "showcase" && (
             <p className="text-sm text-stone-600">Includes: {SHOWCASE.map((s) => byId(s.id)).filter(Boolean).map(designLabel).join(" · ")}</p>
@@ -287,7 +296,7 @@ export default function ReelStudio() {
           )}
           <div className="mt-4">
             <div className="chip-label">Caption</div>
-            <p className="mt-1 text-xs leading-relaxed text-stone-700">{CAPTIONS[kind]}</p>
+            <p className="mt-1 text-xs leading-relaxed text-stone-700">{caption}</p>
             <button type="button" onClick={copyCaption} className="mt-2 inline-flex items-center gap-1 text-xs text-[#B85C3E] hover:underline"><Check className="h-3 w-3" /> Copy caption</button>
           </div>
         </div>

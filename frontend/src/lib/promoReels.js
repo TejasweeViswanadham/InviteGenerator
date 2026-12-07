@@ -1,6 +1,6 @@
 // Promo Reels for InviteCraft's own Instagram: 1080×1920 videos drawn on a
 // canvas and recorded in the browser (like reelExport.js), each ending with
-// "DM us INVITE · link in bio" so families get in touch to order.
+// "Comment INVITE and we'll send you the link", so families get in touch to order.
 //   showcase     – flips through our best designs
 //   beforeAfter  – a family's details typed in, the finished invite out
 //   walkthrough  – a phone scrolling through a premium wedding website
@@ -17,19 +17,20 @@ const SANS = "'Outfit', sans-serif";
 
 export const HOOKS = {
   showcase: [
+    "POV: your wedding invite makes everyone cry happy tears",
     "Your wedding invite should be as beautiful as your wedding",
-    "POV: everyone asks who designed your invite",
     "Which one would you send to your family?",
+    "POV: everyone asks who designed your invite",
   ],
   beforeAfter: [
+    "POV: you sent us one WhatsApp message…",
     "Send us your details. We'll do the rest.",
     "From a WhatsApp message to a wedding invite",
-    "Your names. Our design. One beautiful invite.",
   ],
   walkthrough: [
+    "POV: Ammamma opens your wedding invite",
+    "Not just an invite. Your whole wedding in one link.",
     "Not a PDF. A whole wedding website.",
-    "This is what your guests will open",
-    "Your wedding invite, but make it a website",
   ],
 };
 
@@ -215,7 +216,31 @@ function hook(ctx, text, t, a, b) {
 }
 
 // Closing screen: what to do next.
-function endCard(ctx, t, start, img, site) {
+// Bold yellow caption box (the style used by the invite Reels people comment on most).
+function captionBox(ctx, text, y, pop = 1) {
+  ctx.font = `700 54px ${SANS}`;
+  const w = Math.min(ctx.measureText(text).width + 70, W - 80);
+  const h = 96;
+  const s = 0.85 + 0.15 * pop;
+  ctx.save();
+  ctx.translate(W / 2, y + h / 2);
+  ctx.scale(s, s);
+  ctx.rotate(-0.012);
+  roundRect(ctx, -w / 2, -h / 2, w, h, 18);
+  ctx.fillStyle = "#FFE14D";
+  ctx.shadowColor = "rgba(0,0,0,.35)";
+  ctx.shadowBlur = 18;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = "#141414";
+  ctx.textAlign = "center";
+  ctx.fillText(text, 0, 19, W - 120);
+  ctx.restore();
+}
+
+// Closing screen: ask for a comment with a keyword (comments push the Reel to
+// more people, and you reply to each with the link).
+function endCard(ctx, t, start, img, keyword = "INVITE") {
   const a = clamp((t - start) / 0.6);
   if (!a) return;
   ctx.globalAlpha = a;
@@ -229,7 +254,7 @@ function endCard(ctx, t, start, img, site) {
   // Call to action pill.
   const pillY = y + 70;
   ctx.font = `600 50px ${SANS}`;
-  const label = "DM us “INVITE”";
+  const label = `Comment “${(keyword || "INVITE").toUpperCase()}”`;
   const pw = ctx.measureText(label).width + 120;
   roundRect(ctx, W / 2 - pw / 2, pillY, pw, 112, 56);
   ctx.fillStyle = ACCENT;
@@ -237,11 +262,9 @@ function endCard(ctx, t, start, img, site) {
   ctx.fillStyle = DARK;
   ctx.textAlign = "center";
   ctx.fillText(label, W / 2, pillY + 74);
-  y = say(ctx, "or tap the link in bio", pillY + 190, `italic 46px ${SERIF}`, CREAM, 900);
-  if (site) {
-    ctx.globalAlpha = a * 0.65;
-    say(ctx, site, y + 70, `400 30px ${SANS}`, CREAM, 900);
-  }
+  y = say(ctx, "and we'll send you the link", pillY + 190, `italic 46px ${SERIF}`, CREAM, 900);
+  ctx.globalAlpha = a * 0.7;
+  say(ctx, "or tap the link in bio", y + 70, `400 30px ${SANS}`, CREAM, 900);
   ctx.globalAlpha = 1;
 }
 
@@ -305,7 +328,7 @@ const makeSparkles = () => Array.from({ length: 50 }, () => ({
  * Design showcase. `slides`: [{ src, label, sub, kind: "phone" | "card" }].
  * About 2.2 s per design plus a hook and the closing screen.
  */
-export async function recordShowcase({ slides, hookText, site }, onProgress = () => {}) {
+export async function recordShowcase({ slides, hookText, keyword }, onProgress = () => {}) {
   const imgs = await Promise.all(slides.map((s) => loadImage(s.src)));
   const items = slides.map((s, i) => ({ ...s, img: imgs[i] })).filter((s) => s.img);
   if (!items.length) throw new Error("No designs could be loaded");
@@ -357,12 +380,12 @@ export async function recordShowcase({ slides, hookText, site }, onProgress = ()
         }
       }
     }
-    endCard(ctx, t, endAt + 0.45, items[0].img, site);
+    endCard(ctx, t, endAt + 0.45, items[0].img, keyword);
   }, onProgress);
 }
 
 /** Before / after: the family's details typed as a message, then the finished invite. */
-export async function recordBeforeAfter({ src, details, hookText, site }, onProgress = () => {}) {
+export async function recordBeforeAfter({ src, details, hookText, keyword }, onProgress = () => {}) {
   const img = await loadImage(src);
   if (!img) throw new Error("The invite design could not be loaded");
   const seconds = 16;
@@ -416,7 +439,7 @@ export async function recordBeforeAfter({ src, details, hookText, site }, onProg
       card(ctx, img, W / 2, 1090, 760 * (0.94 + ease((t - 7.3) / 1.2) * 0.06 + (t - 7.3) * 0.01), v);
       ctx.globalAlpha = 1;
     }
-    endCard(ctx, t, 12.5, img, site);
+    endCard(ctx, t, 12.5, img, keyword);
   }, onProgress);
 }
 
@@ -457,7 +480,7 @@ const TOUR = [
 ];
 
 /** Phone scrolling through a premium wedding website (`src` is a full-length snapshot). */
-export async function recordWalkthrough({ src, hookText, site, color = "#7A1428" }, onProgress = () => {}) {
+export async function recordWalkthrough({ src, hookText, keyword, color = "#7A1428" }, onProgress = () => {}) {
   const img = await loadImage(src);
   if (!img) throw new Error("The website snapshot could not be loaded");
   const seconds = 24;
@@ -479,12 +502,12 @@ export async function recordWalkthrough({ src, hookText, site, color = "#7A1428"
       const step = TOUR.filter(([at]) => raw >= at).pop();
       if (step && t > 3) {
         ctx.globalAlpha = v;
-        eyebrow(ctx, "Premium wedding website", 170, ACCENT, 26);
-        say(ctx, step[1], 270, `500 70px ${SERIF}`, CREAM, 960);
+        eyebrow(ctx, "Premium wedding website", 108, ACCENT, 26);
+        captionBox(ctx, step[1], 148, ease((t - Math.max(3, S0 + step[0] * (S1 - S0))) / 0.35));
         ctx.globalAlpha = 1;
       }
     }
-    endCard(ctx, t, 19.4, img, site);
+    endCard(ctx, t, 19.4, img, keyword);
   }, onProgress);
 }
 

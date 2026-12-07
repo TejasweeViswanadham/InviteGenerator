@@ -277,7 +277,7 @@ function frame(ctx, c, imgs, t, list) {
     ctx.font = "600 30px 'Outfit', sans-serif";
     ctx.letterSpacing = "8px";
     ctx.fillStyle = c.gold;
-    ctx.fillText(c.promo ? "DM US “INVITE” · LINK IN BIO" : "LINK IN BIO · RSVP", W / 2, 1640);
+    ctx.fillText(c.promo ? `COMMENT “${c.keyword}” FOR THE LINK` : "LINK IN BIO · RSVP", W / 2, 1640);
     ctx.letterSpacing = "0px";
     ctx.font = "400 26px 'Outfit', sans-serif";
     ctx.fillStyle = light;
@@ -333,11 +333,11 @@ async function musicSource(ac, url) {
 /**
  * Records the Reel in real time (REEL_SECONDS). `cardDataUrl` is a snapshot
  * of a classic card (premium sites use their hero image). `onProgress` gets 0–1.
- * `options.promo` swaps the guest call to action for a "DM us to order" ending.
+ * `options.promo` swaps the guest call to action for a "Comment <keyword> for the link" ending.
  * Resolves { blob, ext, usedOwnMusic }.
  */
 export async function recordReel(data, cardDataUrl, onProgress = () => {}, options = {}) {
-  const c = { ...reelContent(data), promo: !!options.promo };
+  const c = { ...reelContent(data), promo: !!options.promo, keyword: (options.keyword || "INVITE").toUpperCase() };
   await document.fonts?.ready;
   const [card, hero] = await Promise.all([loadImage(cardDataUrl), loadImage(c.image ? fileUrl(c.image) : "")]);
   const canvas = document.createElement("canvas");
