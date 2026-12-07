@@ -124,6 +124,7 @@ function build(id, label, defaultTheme, Hero, Ornament, css, opts = {}) {
     Events: makeEvents(id, Head, opts.events),
     Gallery: makeGallery(id, Head),
     Blessings: makeBlessings(id, Head, opts.sign),
+    dark: !!opts.dark,
   };
 }
 
@@ -365,7 +366,7 @@ const bohoCss = `
 const pad2 = (i) => String(i + 1).padStart(2, "0");
 
 export const garden = build("garden", "Watercolour Garden", "garden", GardenHero, Sprig, gardenCss, { storyEyebrow: "A little note" });
-export const palace = build("palace", "Palace Night", "palacenight", PalaceHero, Star, palaceCss, { events: { title: "Royal Celebrations", marker: () => "" } });
+export const palace = build("palace", "Palace Night", "palacenight", PalaceHero, Star, palaceCss, { dark: true, events: { title: "Royal Celebrations", marker: () => "" } });
 export const editorial = build("editorial", "Editorial", "editorial", EditorialHero, null, editorialCss, { storyEyebrow: "The feature", events: { title: "The Programme", eyebrow: "In this issue", marker: pad2 } });
 export const jasmine = build("jasmine", "Temple Jasmine & Brass", "jasmine", JasmineHero, Lamp, jasmineCss, { events: { title: "Auspicious Ceremonies", eyebrow: "With blessings", marker: () => "" } });
 export const boho = build("boho", "Boho Terracotta", "terracotta", BohoHero, Sun, bohoCss, { storyEyebrow: "How it began" });

@@ -15,6 +15,7 @@ import { ARTWORK, THEMES, WEDDING_WEEKEND_EVENTS, eventSlug, newEvent } from "@/
 import { OPENERS } from "@/components/premium/Openers";
 import { PREMIUM_DESIGNS } from "@/components/premium/designs";
 import { firstName } from "@/components/premium/helpers";
+import { DRESS_COLORS, suggestHashtag } from "@/components/premium/Extras";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -205,7 +206,19 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
               <Input value={e.time} onChange={(ev) => updateEvent(e.id, { time: ev.target.value })} placeholder="Time" />
             </div>
             <Input className="mt-2" value={e.venue} onChange={(ev) => updateEvent(e.id, { venue: ev.target.value })} placeholder="Venue" />
-            <Input className="mt-2" value={e.note} onChange={(ev) => updateEvent(e.id, { note: ev.target.value })} placeholder="Note (dress code, meals…)" />
+            <Input className="mt-2" value={e.note} onChange={(ev) => updateEvent(e.id, { note: ev.target.value })} placeholder="Note (meals, parking…)" />
+            {/* Wardrobe planner: shown to guests as "What to wear". */}
+            <Input className="mt-2" value={e.dress_code || ""} onChange={(ev) => updateEvent(e.id, { dress_code: ev.target.value })} placeholder="What to wear (e.g. Yellows & whites, traditional)" data-testid="event-dress-code" />
+            <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Dress colours">
+              {DRESS_COLORS.map((c) => {
+                const on = (e.dress_colors || []).includes(c.hex);
+                return (
+                  <button key={c.hex} type="button" title={c.name}
+                    onClick={() => updateEvent(e.id, { dress_colors: on ? e.dress_colors.filter((x) => x !== c.hex) : [...(e.dress_colors || []), c.hex].slice(-4) })}
+                    className={`h-6 w-6 rounded-full border ${on ? "ring-2 ring-[#1A1A1A] ring-offset-1" : "border-stone-300"}`} style={{ background: c.hex }} />
+                );
+              })}
+            </div>
           </div>
         ))}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -321,6 +334,28 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             </span>
             <Switch checked={w.blessings_wall !== false} onCheckedChange={(v) => setWebsite({ blessings_wall: v })} data-testid="premium-blessings-toggle" />
           </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5">
+            <span className="text-sm">
+              <span className="block">Day &amp; night</span>
+              <span className="text-xs text-stone-500">After 6 PM the site turns to a dark night look on guests' phones.</span>
+            </span>
+            <Switch checked={!!w.auto_night} onCheckedChange={(v) => setWebsite({ auto_night: v, preview_night: v ? w.preview_night : false })} data-testid="premium-night-toggle" />
+          </label>
+          {w.auto_night && (
+            <label className="flex items-center justify-between gap-3 px-3 text-xs text-stone-600">
+              Preview the night look here
+              <Switch checked={!!w.preview_night} onCheckedChange={(v) => setWebsite({ preview_night: v })} data-testid="premium-night-preview" />
+            </label>
+          )}
+          <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5">
+            <span className="block text-sm">Couple hashtag</span>
+            <div className="mt-2 flex gap-2">
+              <Input value={w.hashtag || ""} onChange={(e) => setWebsite({ hashtag: e.target.value.replace(/\s+/g, "") })} placeholder="#PriyaWedsRahul" data-testid="premium-hashtag" />
+              {!w.hashtag && suggestHashtag(w) && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setWebsite({ hashtag: suggestHashtag(w) })}>Use {suggestHashtag(w)}</Button>
+              )}
+            </div>
+          </div>
         </div>
         <Field label="Colour theme">
           <div className="grid grid-cols-3 gap-2">

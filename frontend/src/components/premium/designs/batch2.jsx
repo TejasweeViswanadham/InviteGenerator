@@ -692,10 +692,10 @@ const loveCss = `
 `;
 
 // =============================================================================
-const design = (id, label, defaultTheme, parts, css) => ({ id, label, defaultTheme, css, ...parts });
+const design = (id, label, defaultTheme, parts, css, extra = {}) => ({ id, label, defaultTheme, css, ...parts, ...extra });
 
 export const midnight = design("midnight", "Midnight Gold", "emeraldnoir",
-  { Hero: MnHero, Story: MnStory, Events: MnEvents, Gallery: MnGallery, Blessings: MnBlessings, SectionHead: MnHead }, midnightCss);
+  { Hero: MnHero, Story: MnStory, Events: MnEvents, Gallery: MnGallery, Blessings: MnBlessings, SectionHead: MnHead }, midnightCss, { dark: true });
 export const marigold = design("marigold", "Marigold Mela", "marigold",
   { Hero: MgHero, Story: MgStory, Events: MgEvents, Gallery: MgGallery, Blessings: MgBlessings, SectionHead: MgHead }, marigoldCss);
 export const tanjore = design("tanjore", "Tanjore Gold", "tanjore",

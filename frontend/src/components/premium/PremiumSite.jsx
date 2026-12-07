@@ -7,6 +7,7 @@ import { firstName, parseWhen, placeShort, shortDate } from "@/components/premiu
 import { DESIGNS } from "@/components/premium/designs";
 import Opener, { OPENER_CSS } from "@/components/premium/Openers";
 import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/components/premium/Surprises";
+import { Hashtag, isNight, NIGHT_CSS, nightVars, Wardrobe } from "@/components/premium/Extras";
 
 /**
  * "Sacred Vows" premium wedding website: sealed envelope -> hero card -> story ->
@@ -40,6 +41,9 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   const audioRef = useRef(null);
   const [muted, setMuted] = useState(false);
 
+  // Day & night: a dark version of the page from 6 PM to 6 AM (designs that
+  // are already dark keep their look). The editor previews it with a switch.
+  const night = !!site.auto_night && !design.dark && (embedded ? !!site.preview_night : isNight());
   const vars = {
     "--p": t.primary,
     "--pd": t.primaryDark,
@@ -47,6 +51,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
     "--gl": t.goldLight,
     "--paper": t.paper,
     "--ink": t.ink,
+    ...(night ? nightVars(t) : {}),
   };
   const pos = embedded ? "absolute" : "fixed";
   const music = data.music_url ? fileUrl(data.music_url) : "";
@@ -67,11 +72,11 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative overflow-x-hidden ps-design-${design.id || "sacred"} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      className={`relative overflow-x-hidden ps-design-${design.id || "sacred"} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS + (design.css || "")}</style>
+      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS + (design.css || "") + NIGHT_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
@@ -95,11 +100,13 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
         {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} shape={site.scratch_style === "hearts" ? "heart" : "coin"} />}
         <StoryC w={w} />
         <EventsC w={w} revealAll={embedded} />
+        <Wardrobe w={w} Head={Head} />
         <Venue v={w.venue || {}} embedded={embedded} Head={Head} />
         <Countdown w={w} title={data.title} shareLink={shareLink} />
         <GalleryC images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
         {rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
+        <Hashtag w={w} Head={Head} />
         {site.blessings_wall !== false && <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />}
         <BlessingsC w={w} />
       </main>
