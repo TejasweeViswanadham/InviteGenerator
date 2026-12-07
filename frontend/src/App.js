@@ -23,6 +23,8 @@ import ClientReview from "@/pages/ClientReview";
 import OrderPage from "@/pages/OrderPage";
 import OurWork from "@/pages/OurWork";
 import OurWorkView from "@/pages/OurWorkView";
+import Collections, { CollectionPage } from "@/pages/Collections";
+import DesignPreview from "@/pages/DesignPreview";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -81,6 +83,9 @@ function AppShell() {
         <Route path="/order" element={<OrderPage />} />
         <Route path="/our-work" element={<OurWork />} />
         <Route path="/our-work/:id" element={<OurWorkView />} />
+        <Route path="/collections" element={<Collections />} />
+        <Route path="/collections/:id" element={<CollectionPage />} />
+        <Route path="/designs/:tplId" element={<DesignPreview />} />
         <Route path="/indian-wedding-invitations" element={<AudienceLanding page="indian" />} />
         <Route path="/telugu-wedding-invitations" element={<AudienceLanding page="telugu" />} />
         <Route path="/tamil-wedding-invitations" element={<AudienceLanding page="tamil" />} />

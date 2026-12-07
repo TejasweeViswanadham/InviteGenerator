@@ -28,11 +28,12 @@ export default function Nav({ variant = "app" }) {
       ? [
           { href: "#features", label: "Features" },
           { to: "/our-work", label: "Our work", testid: "nav-our-work-link" },
-          { to: "/templates", label: "Templates" },
+          { to: "/collections", label: "Collections", testid: "nav-collections-link" },
           { to: "/order", label: "Get it designed", testid: "nav-order-link" },
         ]
       : [
           { to: "/our-work", label: "Our work", testid: "nav-our-work-link" },
+          { to: "/collections", label: "Collections", testid: "nav-collections-link" },
           { to: "/templates", label: "Templates" },
           { to: "/order", label: "Get it designed", testid: "nav-order-link" },
         ];

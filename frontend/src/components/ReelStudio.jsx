@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HOOKS, promoVideoSupported, recordBeforeAfter, recordShowcase, recordWalkthrough } from "@/lib/promoReels";
 import { recordReel } from "@/lib/reelExport";
+import { COLLECTIONS, collectionById } from "@/lib/collections";
 import { downloadBlob } from "@/lib/storyExport";
 import { trackEvent } from "@/lib/analytics";
 
@@ -77,6 +78,7 @@ export default function ReelStudio() {
   const [mineId, setMineId] = useState("");
   const [consent, setConsent] = useState(false);
   const [keyword, setKeyword] = useState("INVITE");
+  const [collection, setCollection] = useState(""); // "" = best of everything
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState(null);
@@ -84,7 +86,7 @@ export default function ReelStudio() {
   const stageRef = useRef(null);
   const supported = useMemo(() => promoVideoSupported(), []);
 
-  useEffect(() => { setHookIdx(0); setCustomHook(""); }, [kind]);
+  useEffect(() => { setHookIdx(0); setCustomHook(""); }, [kind, collection]);
   useEffect(() => () => result && URL.revokeObjectURL(result.url), [result]);
   useEffect(() => {
     if (!user || kind !== "customer" || mine.length) return;
@@ -117,7 +119,10 @@ export default function ReelStudio() {
   const snapSite = (data, height) =>
     snap(<div style={{ width: 390, minHeight: height || 844 }}><PremiumSite data={data} embedded skipIntro /></div>, 390, height);
 
-  const hooks = HOOKS[kind] || [];
+  const coll = kind === "showcase" ? collectionById(collection) : null;
+  // A collection Reel is a launch: lead with its name.
+  const hooks = coll ? [`Introducing ${coll.name.toUpperCase()} — ${coll.tagline.toLowerCase()}`, `Meet ${coll.name}: our new ${coll.meaning} collection`, ...(HOOKS.showcase || [])] : (HOOKS[kind] || []);
+  const showcaseList = coll ? coll.templates.map((id) => ({ id })) : SHOWCASE;
   const hookText = customHook.trim() || hooks[hookIdx] || "";
   const premiumChoices = PREMIUM_TEMPLATES;
   const chosenMine = mine.find((m) => m.id === mineId);
@@ -132,10 +137,10 @@ export default function ReelStudio() {
       let out;
       if (kind === "showcase") {
         const slides = [];
-        for (const [i, s] of SHOWCASE.entries()) {
+        for (const [i, s] of showcaseList.entries()) {
           const tpl = byId(s.id);
           if (!tpl) continue;
-          setBusy(`Preparing designs ${i + 1} / ${SHOWCASE.length}…`);
+          setBusy(`Preparing designs ${i + 1} / ${showcaseList.length}…`);
           // A design that fails to capture is skipped rather than stopping the Reel.
           const src = await (tpl.premium ? snapSite(tpl.data, 844) : snapCard(cardData(tpl))).catch(() => null);
           if (!src) continue;
@@ -181,7 +186,9 @@ export default function ReelStudio() {
   };
 
   const save = () => result && downloadBlob(result.blob, `invitecraft-${result.kind}-reel.${result.ext}`);
-  const caption = CAPTIONS[kind].replaceAll("{kw}", (keyword.trim() || "INVITE").toUpperCase());
+  const caption = (coll
+    ? `Introducing ${coll.name.toUpperCase()} ✨ ${coll.about} Comment “{kw}” and we'll send you the full collection 💌`
+    : CAPTIONS[kind]).replaceAll("{kw}", (keyword.trim() || "INVITE").toUpperCase());
   const copyCaption = async () => {
     try { await navigator.clipboard.writeText(caption); toast.success("Caption copied"); } catch { window.prompt("Copy this caption:", caption); }
   };
@@ -227,7 +234,15 @@ export default function ReelStudio() {
           </label>
 
           {kind === "showcase" && (
-            <p className="text-sm text-stone-600">Includes: {SHOWCASE.map((s) => byId(s.id)).filter(Boolean).map(designLabel).join(" · ")}</p>
+            <div className="space-y-2">
+              <label className="block max-w-sm"><span className="chip-label">Designs</span>
+                <select className="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm" value={collection} onChange={(e) => setCollection(e.target.value)} data-testid="reel-collection">
+                  <option value="">Best of InviteCraft (mixed)</option>
+                  {COLLECTIONS.map((c) => <option key={c.id} value={c.id}>{c.name} collection — launch Reel</option>)}
+                </select>
+              </label>
+              <p className="text-sm text-stone-600">Includes: {showcaseList.map((s) => byId(s.id)).filter(Boolean).map(designLabel).join(" · ")}</p>
+            </div>
           )}
 
           {kind === "beforeAfter" && (

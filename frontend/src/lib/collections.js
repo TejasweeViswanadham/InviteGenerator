@@ -1,0 +1,47 @@
+// Named design collections ("drops"), like the invite studios whose launch
+// Reels get thousands of comments. Each groups premium templates under a name,
+// a meaning and a mood; launch one as its own Reel ("Introducing MANDIR").
+import { PREMIUM_TEMPLATES } from "@/lib/premium";
+
+export const COLLECTIONS = [
+  {
+    id: "mandir", name: "Mandir", meaning: "temple",
+    tagline: "Temple traditions in gold and kumkum",
+    about: "Gopurams, gilded Tanjore frames, jasmine and brass lamps — for Kalyanams, Thirumanams and every wedding blessed in a temple's shadow.",
+    colors: ["#8B1A1A", "#C9922E", "#F3D27A"],
+    templates: ["premium-tanjore-kalyanam", "premium-temple-kumkum", "premium-temple-jasmine", "premium-temple-mango"],
+  },
+  {
+    id: "rajwada", name: "Rajwada", meaning: "the royal court",
+    tagline: "Palaces, jharokhas and royal seals",
+    about: "Chhatri domes, firman scrolls sealed in wax and the grandeur of a Rajasthani palace wedding.",
+    colors: ["#7A1428", "#C8A048", "#F0D58C"],
+    templates: ["premium-royal-rajwada", "premium-sacred-maroon", "premium-sacred-emerald"],
+  },
+  {
+    id: "sitara", name: "Sitara", meaning: "star",
+    tagline: "Midnight, gold and starlight",
+    about: "Dark, moody luxury — emerald noir, midnight navy and shimmering gold foil for evening weddings and black-tie receptions.",
+    colors: ["#0A1713", "#123B30", "#D4AF5A"],
+    templates: ["premium-midnight-emerald", "premium-palace-night"],
+  },
+  {
+    id: "bagh", name: "Bagh", meaning: "garden",
+    tagline: "Watercolour blooms and marigold garlands",
+    about: "From pastel watercolour wreaths to swaying marigold garlands and rangoli colours — for garden ceremonies and joyful mehendis.",
+    colors: ["#C77D8E", "#F59E0B", "#7E9C76"],
+    templates: ["premium-marigold-mela", "premium-floral-blush", "premium-garden-lilac", "premium-sacred-rose"],
+  },
+  {
+    id: "kahani", name: "Kahani", meaning: "story",
+    tagline: "Your love story, beautifully told",
+    about: "Film strips, polaroids, magazine covers and clean modern type — for couples who want their invite to feel like them.",
+    colors: ["#9F1239", "#2B2B2B", "#D4A373"],
+    templates: ["premium-lovestory-film", "premium-minimal-ink", "premium-editorial-vermilion"],
+  },
+];
+
+export const collectionById = (id) => COLLECTIONS.find((c) => c.id === id);
+export const collectionTemplates = (c) => (c?.templates || []).map((id) => PREMIUM_TEMPLATES.find((t) => t.id === id)).filter(Boolean);
+export const collectionOfTemplate = (tplId) => COLLECTIONS.find((c) => c.templates.includes(tplId));
+export const designName = (tpl) => (tpl?.name || "").split("·")[0].trim();
