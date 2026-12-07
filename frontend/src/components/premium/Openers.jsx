@@ -12,6 +12,8 @@ export const OPENERS = [
   { id: "diya", label: "Light the diya" },
   { id: "curtain", label: "Curtain reveal" },
   { id: "scroll", label: "Royal scroll" },
+  { id: "carved", label: "Carved wooden doors" },
+  { id: "ribbon", label: "Ribbon & bow" },
 ];
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -192,11 +194,113 @@ function Scroll({ w, pos, onStart, onDone, greeting }) {
   );
 }
 
+// ---------------------------------------------------------------- carved wooden doors
+// Heavy teak temple doors (Kerala / Chettinad style): carved arch panels with
+// brass lotus medallions, brass studs and knocker rings, opening onto light.
+const Lotus = ({ size = 64 }) => (
+  <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="op-lotus">
+    <defs>
+      <radialGradient id="opbrass" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#FFF0B3" /><stop offset=".5" stopColor="#D9A93F" /><stop offset="1" stopColor="#7A5210" /></radialGradient>
+    </defs>
+    {Array.from({ length: 8 }, (_, i) => (
+      <path key={i} d="M32 32 C26 22 28 10 32 4 C36 10 38 22 32 32Z" fill="url(#opbrass)" stroke="#6B460C" strokeWidth=".6" transform={`rotate(${i * 45} 32 32)`} />
+    ))}
+    <circle cx="32" cy="32" r="8" fill="url(#opbrass)" stroke="#6B460C" strokeWidth=".8" />
+    <circle cx="32" cy="32" r="3" fill="#6B460C" />
+  </svg>
+);
+
+function CarvedDoors({ w, pos, onStart, onDone, greeting }) {
+  const [state, go] = useOpening(onStart, onDone, 2800);
+  const open = state === "opening";
+  const panel = (side) => (
+    <div className={`op-door op-carved-door op-door-${side} ${open ? "op-door-open" : ""}`}>
+      <div className="op-carved-frame">
+        <div className="op-carved-arch"><Lotus size={58} /></div>
+        <div className="op-carved-studs" />
+        <div className="op-carved-low"><Lotus size={40} /></div>
+      </div>
+      <div className={`op-carved-knocker op-carved-knocker-${side}`}><span /></div>
+    </div>
+  );
+  return (
+    <div className={`${pos} inset-0 z-50 overflow-hidden op-root op-carved-root`} data-testid="opener-carved">
+      <div className={`op-door-glow ${open ? "op-glow-on" : ""}`} />
+      <div className="op-door-stage">{panel("left")}{panel("right")}</div>
+      <div className={`op-carved-beam ${open ? "op-fade-out" : ""}`}>
+        <div className="op-toran">{Array.from({ length: 15 }).map((_, i) => <span key={i} className={i % 2 ? "op-leaf" : "op-marigold"} />)}</div>
+        <div className="op-bells">{[0, 1, 2, 3].map((i) => <span key={i} className="op-bell" style={{ animationDelay: `${i * 0.2}s` }} />)}</div>
+      </div>
+      <button onClick={go} className={`op-plaque op-carved-plaque ${open ? "op-fade-out" : ""}`} aria-label="Open the doors" data-testid="opener-tap">
+        {greeting && <div className="op-greeting">{greeting}</div>}
+        <div className="op-small">The wedding of</div>
+        <Names w={w} color="#F6DFA0" size={40} />
+        <div className="op-small" style={{ marginTop: 10 }}>{[w.date_label, w.city].filter(Boolean).join(" · ")}</div>
+        <div className="op-tap">tap to open the doors</div>
+      </button>
+      <Petals active={open} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- ribbon & bow
+// A painted card wrapped in satin ribbon; tapping the bow unties it, the
+// ribbons slide away and the card lifts to reveal the site.
+const Bloom = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden>
+    {[[38, 40, 22], [74, 30, 15], [28, 78, 13], [70, 66, 18]].map(([x, y, r], k) => (
+      <g key={k} opacity=".92">
+        {Array.from({ length: 6 }, (_, i) => (
+          <ellipse key={i} cx={x} cy={y - r * 0.55} rx={r * 0.42} ry={r * 0.62} fill={k % 2 ? "var(--gl)" : "color-mix(in srgb, var(--p) 55%, white)"} transform={`rotate(${i * 60} ${x} ${y})`} />
+        ))}
+        <circle cx={x} cy={y} r={r * 0.28} fill="var(--g)" />
+      </g>
+    ))}
+    <path d="M10 100 C30 80 50 92 60 70 M60 70 C64 88 84 96 104 86" stroke="color-mix(in srgb, var(--pd) 60%, #5F7A61)" strokeWidth="2" fill="none" />
+    {[[30, 92], [48, 84], [80, 90], [94, 88]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="7" ry="3.4" fill="#7E9C76" transform={`rotate(${i % 2 ? 30 : -30} ${x} ${y})`} />)}
+  </svg>
+);
+
+function Ribbon({ w, pos, onStart, onDone, greeting }) {
+  const [state, go] = useOpening(onStart, onDone, 2700);
+  const open = state === "opening";
+  return (
+    <div className={`${pos} inset-0 z-50 overflow-hidden op-root op-ribbon-root ${open ? "op-ribbon-going" : ""}`} data-testid="opener-ribbon">
+      <div className="op-ribbon-card">
+        <Bloom className="op-bloom op-bloom-tl" /><Bloom className="op-bloom op-bloom-br" />
+        <div className="op-ribbon-text">
+          {greeting && <div className="op-greeting" style={{ color: "var(--pd)" }}>{greeting}</div>}
+          <div className="op-small" style={{ color: "var(--g)" }}>You're invited to the wedding of</div>
+          <Names w={w} color="var(--pd)" size={44} />
+          <div className="op-small" style={{ color: "var(--g)", marginTop: 8 }}>{[w.date_label, w.city].filter(Boolean).join(" · ")}</div>
+        </div>
+        <div className="op-band op-band-v" />
+        <div className="op-band op-band-h" />
+        <button onClick={go} className="op-bow" aria-label="Untie the bow" data-testid="opener-tap">
+          <svg viewBox="0 0 160 110" width="150" height="104" aria-hidden>
+            <defs>
+              <linearGradient id="opsatin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="color-mix(in srgb, var(--p) 70%, white)" /><stop offset=".5" stopColor="var(--p)" /><stop offset="1" stopColor="var(--pd)" /></linearGradient>
+            </defs>
+            <g className="op-bow-tail op-bow-tail-l"><path d="M78 56 L44 104 L56 100 L60 108 L84 62Z" fill="url(#opsatin)" /></g>
+            <g className="op-bow-tail op-bow-tail-r"><path d="M82 56 L116 104 L104 100 L100 108 L76 62Z" fill="url(#opsatin)" /></g>
+            <g className="op-bow-loop op-bow-loop-l"><path d="M80 52 C52 18 10 22 14 48 C18 74 56 66 80 52Z" fill="url(#opsatin)" /><path d="M76 50 C56 34 30 34 26 46" stroke="rgba(255,255,255,.45)" strokeWidth="3" fill="none" /></g>
+            <g className="op-bow-loop op-bow-loop-r"><path d="M80 52 C108 18 150 22 146 48 C142 74 104 66 80 52Z" fill="url(#opsatin)" /><path d="M84 50 C104 34 130 34 134 46" stroke="rgba(255,255,255,.45)" strokeWidth="3" fill="none" /></g>
+            <rect className="op-bow-knot" x="70" y="42" width="20" height="22" rx="7" fill="url(#opsatin)" />
+          </svg>
+        </button>
+      </div>
+      <div className={`op-tap op-ribbon-tap ${open ? "op-fade-out" : ""}`}>tap the bow to untie</div>
+    </div>
+  );
+}
+
 export default function Opener({ kind, ...props }) {
   if (kind === "doors") return <Doors {...props} />;
   if (kind === "diya") return <Diya {...props} />;
   if (kind === "curtain") return <Curtain {...props} />;
   if (kind === "scroll") return <Scroll {...props} />;
+  if (kind === "carved") return <CarvedDoors {...props} />;
+  if (kind === "ribbon") return <Ribbon {...props} />;
   return null;
 }
 
@@ -307,4 +411,60 @@ export const OPENER_CSS = `
   .op-door, .op-curtain, .op-paper, .op-valance{ transition-duration:.2s !important; transition-delay:0s !important; }
   .op-petals, .op-bell, .op-tap{ animation:none !important; }
 }
+
+/* carved wooden doors */
+.op-carved-root{ background:#1A0D06; }
+.op-carved-door{ background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, rgba(255,200,140,.04) 0 3px, transparent 3px 19px),
+    linear-gradient(180deg, #5A2D12, #3B1C0A 55%, #2C1406); }
+.op-carved-frame{ position:absolute; inset:6% 9% 5%; display:flex; flex-direction:column; gap:3.5%; padding:5%;
+  border:9px solid transparent; border-image: repeating-linear-gradient(45deg, #6B3A18 0 6px, #2C1406 6px 9px, #8A5326 9px 12px) 12;
+  box-shadow: inset 0 0 26px rgba(0,0,0,.6); }
+.op-carved-arch{ flex:1.25; display:flex; align-items:center; justify-content:center; border-radius:999px 999px 8px 8px;
+  background: radial-gradient(circle at 50% 45%, #6A3615, #3A1B0A 70%); box-shadow: inset 0 0 0 3px #2C1406, inset 0 0 0 6px #7A4420, inset 0 6px 18px rgba(0,0,0,.6); }
+.op-carved-studs{ flex:1.1; border-radius:6px; box-shadow: inset 0 0 0 3px #2C1406, inset 0 0 0 6px #7A4420, inset 0 0 18px rgba(0,0,0,.55);
+  background: radial-gradient(circle at 40% 35%, #FFF0B3 0 1.5px, #D9A93F 2.5px 5px, #6B460C 6px, transparent 7px) 0 0/26px 26px, linear-gradient(160deg, #5E2F12, #3A1B0A); }
+.op-carved-low{ flex:.7; display:flex; align-items:center; justify-content:center; border-radius:6px; background: linear-gradient(160deg, #5E2F12, #3A1B0A);
+  box-shadow: inset 0 0 0 3px #2C1406, inset 0 0 0 6px #7A4420, inset 0 0 18px rgba(0,0,0,.55); }
+.op-lotus{ filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.op-carved-knocker{ position:absolute; top:50%; width:44px; height:58px; display:flex; justify-content:center; }
+.op-carved-knocker::before{ content:""; position:absolute; top:0; width:20px; height:20px; border-radius:50%; background: radial-gradient(circle at 40% 35%, #FFF0B3, #D9A93F 50%, #6B460C); box-shadow:0 2px 4px rgba(0,0,0,.6); }
+.op-carved-knocker span{ position:absolute; top:12px; width:40px; height:40px; border-radius:50%; border:5px solid #D9A93F; box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px #6B460C; transform-origin:50% 0; animation: op-knock 3s ease-in-out infinite; }
+@keyframes op-knock{ 0%,80%,100%{ transform:rotate(0) } 85%{ transform:rotate(9deg) } 92%{ transform:rotate(-6deg) } }
+.op-carved-knocker-left{ right:2%; } .op-carved-knocker-right{ left:2%; }
+.op-carved-beam{ position:absolute; left:0; right:0; top:0; height:58px; z-index:4; background: linear-gradient(180deg, #4A230D, #2C1406); box-shadow: 0 6px 14px rgba(0,0,0,.5);
+  border-bottom:3px solid #D9A93F; }
+.op-carved-beam .op-toran{ position:absolute; top:44px; left:0; right:0; }
+.op-carved-beam .op-bells{ top:52px; }
+.op-carved-plaque{ background: radial-gradient(ellipse at 50% 30%, rgba(58,27,10,.96), rgba(26,13,6,.96)); border:2px solid #D9A93F; }
+
+/* ribbon & bow */
+.op-ribbon-root{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  background: radial-gradient(circle at 50% 40%, var(--paper), color-mix(in srgb, var(--pd) 30%, var(--paper))); transition: opacity .6s ease 2s; }
+.op-ribbon-going{ opacity:0; }
+.op-ribbon-card{ position:relative; width:min(84%, 360px); aspect-ratio:3/4.1; overflow:hidden; border-radius:6px;
+  background: radial-gradient(circle at 30% 20%, #fff, color-mix(in srgb, var(--paper) 70%, #f3e6d2)); box-shadow: 0 24px 50px rgba(0,0,0,.25), inset 0 0 0 10px #fff, inset 0 0 0 11px color-mix(in srgb, var(--g) 50%, transparent);
+  transition: transform 1s cubic-bezier(.5,0,.3,1) 1.3s, opacity 1s ease 1.3s; }
+.op-ribbon-going .op-ribbon-card{ transform: translateY(-40px) scale(1.06); opacity:0; }
+.op-bloom{ position:absolute; width:46%; }
+.op-bloom-tl{ left:-6%; top:-6%; } .op-bloom-br{ right:-6%; bottom:-6%; transform:rotate(180deg); }
+.op-ribbon-text{ position:absolute; z-index:2; left:9%; right:9%; top:12%; text-align:center; padding:16px 12px 14px; border-radius:10px;
+  background: color-mix(in srgb, var(--paper) 85%, #fff); box-shadow: 0 8px 20px rgba(0,0,0,.14), inset 0 0 0 1px color-mix(in srgb, var(--g) 45%, transparent); }
+.op-band{ position:absolute; background: linear-gradient(90deg, var(--pd), var(--p) 30%, color-mix(in srgb, var(--p) 60%, white) 50%, var(--p) 70%, var(--pd)); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.op-band-v{ top:0; bottom:0; left:50%; width:34px; transform:translateX(-50%); transition: transform .9s cubic-bezier(.6,0,.4,1) .45s; }
+.op-band-h{ left:0; right:0; top:64%; height:34px; background: linear-gradient(180deg, var(--pd), var(--p) 30%, color-mix(in srgb, var(--p) 60%, white) 50%, var(--p) 70%, var(--pd)); transition: transform .9s cubic-bezier(.6,0,.4,1) .6s; }
+.op-ribbon-going .op-band-v{ transform: translate(-50%, 115%); }
+.op-ribbon-going .op-band-h{ transform: translateX(115%); }
+.op-bow{ position:absolute; left:50%; top:64%; transform:translate(-50%, -48%); background:none; border:0; cursor:pointer; z-index:3; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); animation: op-bow-wiggle 2.6s ease-in-out infinite; }
+@keyframes op-bow-wiggle{ 0%,85%,100%{ transform:translate(-50%,-48%) rotate(0) } 90%{ transform:translate(-50%,-48%) rotate(-4deg) } 95%{ transform:translate(-50%,-48%) rotate(4deg) } }
+.op-ribbon-going .op-bow{ animation:none; }
+.op-bow-loop, .op-bow-tail, .op-bow-knot{ transform-box: fill-box; transition: transform .7s cubic-bezier(.5,0,.4,1), opacity .6s ease; }
+.op-bow-loop-l{ transform-origin: right center; } .op-bow-loop-r{ transform-origin: left center; }
+.op-ribbon-going .op-bow-loop-l{ transform: translateX(-30px) rotate(-70deg) scale(.2); opacity:0; }
+.op-ribbon-going .op-bow-loop-r{ transform: translateX(30px) rotate(70deg) scale(.2); opacity:0; }
+.op-ribbon-going .op-bow-tail{ transform: translateY(60px); opacity:0; }
+.op-ribbon-going .op-bow-knot{ transform: scale(0); opacity:0; }
+.op-ribbon-tap{ color:var(--pd) !important; }
+@media (prefers-reduced-motion: reduce){ .op-band, .op-ribbon-card, .op-bow-loop, .op-bow-tail, .op-bow-knot{ transition-duration:.2s !important; transition-delay:0s !important; } .op-carved-knocker span, .op-bow{ animation:none; } }
 `;

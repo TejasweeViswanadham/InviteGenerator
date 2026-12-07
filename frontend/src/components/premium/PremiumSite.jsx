@@ -92,7 +92,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
 
       <main className={`relative mx-auto max-w-[640px] px-4 pb-28 pt-6 ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
         <HeroC w={w} />
-        {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} />}
+        {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} shape={site.scratch_style === "hearts" ? "heart" : "coin"} />}
         <StoryC w={w} />
         <EventsC w={w} revealAll={embedded} />
         <Venue v={w.venue || {}} embedded={embedded} Head={Head} />

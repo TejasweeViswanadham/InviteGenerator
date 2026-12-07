@@ -306,6 +306,14 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             </span>
             <Switch checked={!!w.scratch_date} onCheckedChange={(v) => setWebsite({ scratch_date: v })} data-testid="premium-scratch-toggle" />
           </label>
+          {w.scratch_date && (
+            <div className="flex gap-2 pl-1" data-testid="premium-scratch-style">
+              {[["coins", "🪙 Gold coins"], ["hearts", "❤️ Hearts"]].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => setWebsite({ scratch_style: v })}
+                  className={`rounded-full border px-3 py-1 text-xs ${(w.scratch_style || "coins") === v ? "border-[#1A1A1A] bg-stone-100" : "border-stone-200"}`}>{l}</button>
+              ))}
+            </div>
+          )}
           <label className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5">
             <span className="text-sm">
               <span className="block">Blessings wall</span>
@@ -401,4 +409,4 @@ function UploadButton({ label, onFile, onFiles, multiple = false, disabled }) {
   );
 }
 
-const OPENER_ICONS = { envelope: "✉️", doors: "🛕", diya: "🪔", curtain: "🎭", scroll: "📜" };
+const OPENER_ICONS = { envelope: "✉️", doors: "🛕", diya: "🪔", curtain: "🎭", scroll: "📜", carved: "🚪", ribbon: "🎀" };

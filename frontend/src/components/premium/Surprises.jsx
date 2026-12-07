@@ -85,12 +85,16 @@ export function FlipClock({ target, onCalendar, onShare, directionsUrl }) {
 }
 
 // ------------------------------------------------------------ scratch coins
-function ScratchCoin({ children, onReveal, label }) {
+// Heart outline in a 104×104 box (used for the "hearts" scratch style).
+const HEART = "M52 98 C22 76 3 57 3 33 C3 15 16 4 31 4 C41 4 48 10 52 19 C56 10 63 4 73 4 C88 4 101 15 101 33 C101 57 82 76 52 98 Z";
+
+function ScratchCoin({ children, onReveal, label, shape = "coin" }) {
   const canvasRef = useRef(null);
   const [done, setDone] = useState(false);
   const drawing = useRef(false);
   const moves = useRef(0);
   const doneRef = useRef(false); // guards against counting one coin twice
+  const covered = useRef(0); // cover pixels drawn at the start (only these count)
   const size = 104;
 
   useEffect(() => {
@@ -101,29 +105,52 @@ function ScratchCoin({ children, onReveal, label }) {
     c.height = size * dpr;
     const ctx = c.getContext("2d");
     ctx.scale(dpr, dpr);
+    const heart = shape === "heart";
     const g = ctx.createRadialGradient(size * 0.35, size * 0.3, 4, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "#FFF1B8");
-    g.addColorStop(0.45, "#E2BC5C");
-    g.addColorStop(1, "#9C6B1E");
+    if (heart) {
+      g.addColorStop(0, "#FFD1DC");
+      g.addColorStop(0.45, "#E5486B");
+      g.addColorStop(1, "#9E1838");
+    } else {
+      g.addColorStop(0, "#FFF1B8");
+      g.addColorStop(0.45, "#E2BC5C");
+      g.addColorStop(1, "#9C6B1E");
+    }
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-    ctx.fill();
-    // engraved ring and sparkle texture
+    const outline = heart ? new Path2D(HEART) : null;
+    if (heart) ctx.fill(outline);
+    else {
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // engraved edge and sparkle texture
     ctx.strokeStyle = "rgba(255,255,255,.55)";
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2 - 7, 0, Math.PI * 2);
-    ctx.stroke();
+    if (heart) {
+      ctx.save();
+      ctx.translate(size * 0.07, size * 0.08);
+      ctx.scale(0.86, 0.84);
+      ctx.stroke(outline);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     for (let i = 0; i < 60; i++) {
       ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`;
       ctx.fillRect(Math.random() * size, Math.random() * size, 1.5, 1.5);
     }
-    ctx.fillStyle = "#6E4A12";
+    ctx.fillStyle = heart ? "#FFF1F4" : "#6E4A12";
     ctx.font = "600 11px Outfit, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(label, size / 2, size / 2 + 4);
-  }, [label]);
+    ctx.fillText(label, size / 2, size / 2 + (heart ? 0 : 4));
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < px.length; i += 16) if (px[i] > 0) n++;
+    covered.current = n;
+  }, [label, shape]);
 
   const scratch = (e) => {
     // Also scratch when a pressed mouse/finger slides in from outside the coin.
@@ -149,16 +176,17 @@ function ScratchCoin({ children, onReveal, label }) {
     if (doneRef.current) return;
     const c = canvasRef.current;
     const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let clear = 0;
-    for (let i = 3; i < data.length; i += 16) if (data[i] === 0) clear++;
-    if (clear / (data.length / 16) > 0.62) {
+    let left = 0;
+    for (let i = 3; i < data.length; i += 16) if (data[i] > 0) left++;
+    // Revealed once about 55% of the cover itself has been scratched away.
+    if (covered.current && 1 - left / covered.current > 0.55) {
       doneRef.current = true;
       setDone(true);
       onReveal?.();
     }
   };
   return (
-    <div className="sc-coin" style={{ width: size, height: size }}>
+    <div className={`sc-coin ${shape === "heart" ? "sc-heart" : ""}`} style={{ width: size, height: size }}>
       <div className="sc-value">{children}</div>
       <canvas
         ref={canvasRef}
@@ -190,7 +218,7 @@ function Confetti() {
   );
 }
 
-export function ScratchDate({ target, title = "Scratch to reveal the big day" }) {
+export function ScratchDate({ target, title = "Scratch to reveal the big day", shape = "coin" }) {
   const [revealed, setRevealed] = useState(0);
   if (!target) return null;
   const parts = [
@@ -205,13 +233,13 @@ export function ScratchDate({ target, title = "Scratch to reveal the big day" })
       <h2 className="ps-script mt-2 text-4xl" style={{ color: "var(--p)" }}>{all ? "Save the date!" : title}</h2>
       <div className="mt-6 flex justify-center gap-3 sm:gap-5">
         {parts.map(([label, big, small]) => (
-          <ScratchCoin key={label} label={`SCRATCH`} onReveal={() => setRevealed((n) => n + 1)}>
+          <ScratchCoin key={label} label={`SCRATCH`} shape={shape} onReveal={() => setRevealed((n) => n + 1)}>
             <div className="text-[30px] font-semibold leading-none" style={{ color: "var(--p)" }}>{big}</div>
             <div className="ps-eyebrow mt-1 !text-[9px]">{small || label}</div>
           </ScratchCoin>
         ))}
       </div>
-      <p className="mt-3 text-sm italic opacity-70">{all ? "We can't wait to celebrate with you." : "Use your finger to scratch the gold coins"}</p>
+      <p className="mt-3 text-sm italic opacity-70">{all ? "We can't wait to celebrate with you." : `Use your finger to scratch the ${shape === "heart" ? "hearts" : "gold coins"}`}</p>
       {all && <Confetti />}
     </section>
   );
@@ -304,7 +332,11 @@ export const SURPRISES_CSS = `
 .fc-card::after{ content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(0,0,0,.25); z-index:3; }
 .sc-coin{ position:relative; border-radius:50%; background:#fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 50%, transparent), 0 8px 18px rgba(0,0,0,.18); touch-action:none; }
 .sc-value{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:50%; background: radial-gradient(circle, #fff, var(--paper)); }
+.sc-heart, .sc-heart .sc-value{ border-radius:0; background:none; box-shadow:none; }
+.sc-heart .sc-value{ clip-path: path("M52 98 C22 76 3 57 3 33 C3 15 16 4 31 4 C41 4 48 10 52 19 C56 10 63 4 73 4 C88 4 101 15 101 33 C101 57 82 76 52 98 Z"); background: radial-gradient(circle, #fff, #FDECEF); padding-bottom:10px; }
+.sc-heart{ filter: drop-shadow(0 6px 10px rgba(158,24,56,.25)); }
 .sc-cover{ position:absolute; inset:0; border-radius:50%; cursor:grab; transition: opacity .5s ease, transform .5s ease; }
+.sc-heart .sc-cover{ border-radius:0; }
 .sc-gone{ opacity:0; transform:scale(1.15); pointer-events:none; }
 .sc-confetti{ position:absolute; left:0; right:0; top:40%; height:0; pointer-events:none; }
 .sc-confetti span{ position:absolute; top:0; width:7px; height:11px; border-radius:2px; animation: sc-burst 1.6s cubic-bezier(.2,.7,.3,1) forwards; }
