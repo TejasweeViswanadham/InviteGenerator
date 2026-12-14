@@ -21,6 +21,7 @@ export default function Nav({ variant = "app" }) {
         { to: "/dashboard", label: "My Invites", testid: "nav-dashboard-link" },
         { to: "/templates", label: "Templates", testid: "nav-templates-link" },
         { to: "/our-work", label: "Our work", testid: "nav-our-work-link" },
+        { to: "/collections", label: "Collections", testid: "nav-collections-link" },
         { to: "/workspaces", label: "Clients", testid: "nav-workspaces-link" },
         { to: "/instagram-kit", label: "Instagram kit", testid: "nav-instagram-kit-link" },
       ]
