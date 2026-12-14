@@ -16,6 +16,7 @@ import { OPENERS } from "@/components/premium/Openers";
 import { PREMIUM_DESIGNS } from "@/components/premium/designs";
 import { firstName } from "@/components/premium/helpers";
 import { DRESS_COLORS, suggestHashtag } from "@/components/premium/Extras";
+import { MAGIC_ICONS } from "@/components/premium/Magic";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -444,4 +445,4 @@ function UploadButton({ label, onFile, onFiles, multiple = false, disabled }) {
   );
 }
 
-const OPENER_ICONS = { envelope: "✉️", doors: "🛕", diya: "🪔", curtain: "🎭", scroll: "📜", carved: "🚪", ribbon: "🎀" };
+const OPENER_ICONS = { envelope: "✉️", doors: "🛕", diya: "🪔", curtain: "🎭", scroll: "📜", carved: "🚪", ribbon: "🎀", ...MAGIC_ICONS };

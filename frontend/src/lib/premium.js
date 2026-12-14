@@ -76,6 +76,7 @@ THEMES.marigold = { label: "Marigold & Rani Pink", primary: "#BE185D", primaryDa
 THEMES.mehendi = { label: "Mehendi Green & Saffron", primary: "#3F6212", primaryDark: "#1A2E05", gold: "#EA580C", goldLight: "#FED7AA", paper: "#FBFDF2", ink: "#1F2A10" };
 THEMES.tanjore = { label: "Tanjore Kumkum & Gold", primary: "#7A1F1F", primaryDark: "#4A0F12", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#FBF3E2", ink: "#3B1D12" };
 THEMES.tanjoregreen = { label: "Tanjore Emerald & Gold", primary: "#1F4D3A", primaryDark: "#0F2A1F", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#F7F2E2", ink: "#22301F" };
+THEMES.ruby = { label: "Ruby & Champagne", primary: "#8B1028", primaryDark: "#2A0509", gold: "#D9B26A", goldLight: "#F6E3B4", paper: "#12060A", ink: "#F3E7DA" };
 THEMES.film = { label: "Rose & Cream", primary: "#9F1239", primaryDark: "#4C0519", gold: "#D4A373", goldLight: "#FAEDCD", paper: "#FEFAE0", ink: "#3A2E2A" };
 THEMES.polaroid = { label: "Sage & Sand", primary: "#5F7A61", primaryDark: "#2F4231", gold: "#C9A27A", goldLight: "#EFE3CF", paper: "#FAF7F0", ink: "#2F3A30" };
 
@@ -740,3 +741,34 @@ PREMIUM_TEMPLATES.push(
     family: "With love, the Rao & Menon families", closing: "Chapter one begins", hashtag: "#SnehaMetAarav", auto_night: true,
   }, "Sneha & Aarav"),
 );
+
+// ---- Jaadu (magic) collection: the same designs, each opened by an
+// interactive reveal that uses the guest's phone (Magic.jsx).
+const jaadu = (id, name, fromId, theme, opener, effects, couple, over = {}) => {
+  const base = PREMIUM_TEMPLATES.find((t) => t.id === fromId);
+  if (!base) return null;
+  const copy = JSON.parse(JSON.stringify(base));
+  const [b, g] = couple;
+  const short = `${b.split(" ")[0]} & ${g.split(" ")[0]}`;
+  copy.id = id;
+  copy.name = name;
+  copy.theme = theme;
+  copy.data.theme = theme;
+  copy.data.effects = effects;
+  copy.data.title = short;
+  copy.data.website = { ...copy.data.website, opener, bride: b, groom: g, closing: short,
+    seal_symbol: `${b[0]}&${g[0]}`, hashtag: `#${b.split(" ")[0]}${g.split(" ")[0]}KiShaadi`, ...over };
+  return copy;
+};
+PREMIUM_TEMPLATES.push(...[
+  jaadu("premium-jaadu-ruby", "Ruby Hour · Ruby & Champagne", "premium-midnight-emerald", "ruby", "blow", ["sparkles"],
+    ["Anaya Sethi", "Vir Malhotra"], { invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
+  jaadu("premium-jaadu-ghunghat", "Ghunghat · Kumkum & Gold", "premium-royal-rajwada", "rajwada", "veil", ["petals"],
+    ["Gauri Rathore", "Aditya Singh"]),
+  jaadu("premium-jaadu-ghanti", "Mandir Ghanti · Tanjore Gold", "premium-tanjore-kalyanam", "tanjore", "bells", ["flowers"],
+    ["Lakshmi Iyer", "Karthik Raman"]),
+  jaadu("premium-jaadu-mandap", "Mandap 3D · Kumkum & Brass", "premium-temple-kumkum", "kumkum", "mandap", ["petals"],
+    ["Divya Reddy", "Arjun Varma"]),
+  jaadu("premium-jaadu-phuljhadi", "Phuljhadi · Onyx & Gold", "premium-midnight-emerald", "onyx", "sparklers", ["sparkles"],
+    ["Myra Khanna", "Rohan Bajaj"], { invocation: "A night of sparklers and forever", story_title: "Light it up" }),
+].filter(Boolean));

@@ -39,6 +39,13 @@ export const COLLECTIONS = [
     colors: ["#9F1239", "#2B2B2B", "#D4A373"],
     templates: ["premium-lovestory-film", "premium-minimal-ink", "premium-editorial-vermilion"],
   },
+  {
+    id: "jaadu", name: "Jaadu", meaning: "magic",
+    tagline: "Invites your guests play with",
+    about: "Guests blow away glitter to raise the curtain, lift the bride's veil, shake their phone to ring temple bells, tilt to look around a 3D mandap or light sparklers with a swipe. Every one also works with a simple tap.",
+    colors: ["#8B1028", "#D9B26A", "#12060A"],
+    templates: ["premium-jaadu-ruby", "premium-jaadu-ghunghat", "premium-jaadu-ghanti", "premium-jaadu-mandap", "premium-jaadu-phuljhadi"],
+  },
 ];
 
 export const collectionById = (id) => COLLECTIONS.find((c) => c.id === id);

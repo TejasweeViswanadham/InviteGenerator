@@ -5,6 +5,7 @@
 // doors, curtains and light open onto it.
 import { useMemo, useState } from "react";
 import { firstName as first } from "@/components/premium/helpers";
+import { MAGIC, MAGIC_OPENERS } from "@/components/premium/Magic";
 
 export const OPENERS = [
   { id: "envelope", label: "Sealed envelope" },
@@ -14,6 +15,8 @@ export const OPENERS = [
   { id: "scroll", label: "Royal scroll" },
   { id: "carved", label: "Carved wooden doors" },
   { id: "ribbon", label: "Ribbon & bow" },
+  // Interactive "Jaadu" openers (blow, swipe, shake, tilt) — see Magic.jsx.
+  ...MAGIC_OPENERS,
 ];
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -301,6 +304,8 @@ export default function Opener({ kind, ...props }) {
   if (kind === "scroll") return <Scroll {...props} />;
   if (kind === "carved") return <CarvedDoors {...props} />;
   if (kind === "ribbon") return <Ribbon {...props} />;
+  const Magic = MAGIC[kind];
+  if (Magic) return <Magic {...props} />;
   return null;
 }
 

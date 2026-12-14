@@ -6,6 +6,7 @@ import { themeOf } from "@/lib/premium";
 import { firstName, parseWhen, placeShort, shortDate } from "@/components/premium/helpers";
 import { DESIGNS } from "@/components/premium/designs";
 import Opener, { OPENER_CSS } from "@/components/premium/Openers";
+import { MAGIC_CSS } from "@/components/premium/Magic";
 import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/components/premium/Surprises";
 import { Hashtag, isNight, NIGHT_CSS, nightVars, Wardrobe } from "@/components/premium/Extras";
 
@@ -76,7 +77,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS + OPENER_CSS + SURPRISES_CSS + (design.css || "") + NIGHT_CSS}</style>
+      <style>{PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + NIGHT_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
