@@ -92,41 +92,27 @@ function Leave({ leaving, children, className = "", testid, pos }) {
 }
 
 // ============================================================ blow → stage
-// A dancing couple: groom in safa and sherwani, bride twirling in a lehenga.
+// The couple's first dance, as one backlit silhouette (gold rim light in CSS).
 const Couple = () => (
-  <svg viewBox="0 0 220 280" className="mj-couple" aria-hidden>
-    <defs>
-      <linearGradient id="mjleh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C2185B" /><stop offset=".55" stopColor="#9B1030" /><stop offset="1" stopColor="#4A0716" /></linearGradient>
-      <linearGradient id="mjsher" x1="0" x2="1"><stop offset="0" stopColor="#F4E6C8" /><stop offset=".6" stopColor="#E6CFA0" /><stop offset="1" stopColor="#B99660" /></linearGradient>
-    </defs>
-    {/* dupatta flowing behind the bride */}
-    <path className="mj-dupatta" d="M130 46 Q176 48 196 108 Q206 150 190 196 Q180 156 164 124 Q148 94 132 68Z" fill="rgba(246,227,180,.32)" stroke="#E9C97B" strokeWidth="1.2" />
-    {/* groom */}
-    <g className="mj-groom">
-      <path d="M68 172 L72 262 L80 262 L82 182 L86 182 L88 262 L96 262 L100 172Z" fill="#E9DDC4" />
-      <path d="M70 262 h12 v5 h-14Z M86 262 h12 v5 h-12Z" fill="#7A3510" />
-      <path d="M68 64 Q83 59 98 64 L103 118 L110 174 L58 174 L63 118Z" fill="url(#mjsher)" />
-      <path d="M83 66 L83 170" stroke="#B8862E" strokeWidth="1.5" strokeDasharray="1 6" strokeLinecap="round" />
-      <path d="M96 66 Q118 94 126 110" stroke="url(#mjsher)" strokeWidth="9" strokeLinecap="round" fill="none" />
-      <path d="M70 68 Q62 40 102 18" stroke="url(#mjsher)" strokeWidth="8" strokeLinecap="round" fill="none" />
-      <circle cx="83" cy="52" r="10.5" fill="#C68B5E" />
-      <path d="M71 46 Q72 30 84 30 Q97 30 96 46 Q84 40 71 46Z" fill="#B91C1C" />
-      <path d="M72 44 Q84 37 96 44" stroke="#F6E27A" strokeWidth="1.6" fill="none" />
-      <path d="M94 34 Q104 22 98 12" stroke="#F6E27A" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <path d="M96 44 Q104 58 100 70" stroke="#B91C1C" strokeWidth="3" fill="none" />
-    </g>
-    {/* bride */}
-    <g className="mj-bride">
-      <path className="mj-gown" d="M124 98 C112 140 84 200 50 262 Q130 280 212 258 C182 200 152 140 140 98Z" fill="url(#mjleh)" />
-      <path className="mj-gown" d="M56 250 Q130 268 206 248" stroke="#F6C453" strokeWidth="7" fill="none" />
-      <path className="mj-gown" d="M98 180 Q132 192 170 178 M80 216 Q132 230 188 212" stroke="#F6C453" strokeWidth="1.2" strokeDasharray="2 5" fill="none" />
-      <path d="M122 66 L142 66 L141 100 L123 100Z" fill="#9B1030" />
-      <path d="M124 70 Q112 42 106 18" stroke="#C68B5E" strokeWidth="6" strokeLinecap="round" fill="none" />
-      <circle cx="132" cy="53" r="9.5" fill="#C68B5E" />
-      <path d="M122 50 Q124 38 134 40 Q144 42 142 52 Q132 44 122 50Z" fill="#1A0A0C" />
-      <circle cx="141" cy="47" r="6" fill="#1A0A0C" />
-      <path d="M122 48 Q134 30 146 46 Q150 60 144 70" stroke="#E9C97B" strokeWidth="1.4" fill="none" />
-      <circle cx="104" cy="17" r="3" fill="#F6C453" />
+  <svg viewBox="0 0 300 400" className="mj-couple" aria-hidden>
+    <g fill="#0B0507">
+      <path className="mj-veilflow" d="M164 64 C196 70 214 104 224 150 C232 190 252 222 280 236 C246 242 222 212 212 172 C202 132 190 100 162 80Z" opacity=".45" />
+      <ellipse cx="122" cy="66" rx="12.5" ry="15.5" transform="rotate(18 122 66)" />
+      <path d="M108 60 C108 46 122 44 132 50 C136 54 136 58 134 60 C126 54 116 54 108 62Z" />
+      <path d="M116 78 C118 84 120 88 120 92 L134 92 C132 86 130 82 130 76Z" />
+      <path d="M92 106 C98 94 112 90 120 90 L132 90 C142 92 152 98 154 108 C154 134 148 166 144 192 C148 208 150 222 148 232 L156 386 C162 390 170 392 172 395 L140 395 L134 300 C132 272 128 254 124 246 C120 254 116 272 114 300 L108 388 C112 391 114 393 112 396 L84 396 L92 300 C92 272 94 252 96 232 C96 222 98 208 100 192 C96 168 90 140 92 106Z" />
+      <path d="M93 106 C84 128 84 158 94 178 L102 176 C98 156 98 132 104 118Z" />
+      <ellipse cx="153" cy="76" rx="11" ry="13.5" transform="rotate(-24 153 76)" />
+      <circle cx="165" cy="66" r="7.5" />
+      <path d="M152 86 L162 86 L165 100 L151 100Z" />
+      <path d="M150 100 C158 94 172 96 178 104 C182 120 182 136 176 152 L158 152 C154 136 150 118 150 100Z" />
+      <path d="M158 104 C150 96 140 90 128 86 C125 82 129 77 134 79 C144 83 154 90 164 98Z" />
+      <g className="mj-gown">
+        <path d="M158 150 L180 150 C196 196 230 240 286 284 C298 322 282 360 252 376 C222 390 172 394 138 394 C134 330 146 230 158 150Z" />
+        <g fill="none" stroke="#F6E27A" strokeWidth=".9" opacity=".3">
+          <path d="M172 162 C188 214 220 262 266 300" /><path d="M166 172 C174 236 194 300 212 360" /><path d="M162 184 C160 252 156 320 150 384" />
+        </g>
+      </g>
     </g>
   </svg>
 );
@@ -687,14 +673,15 @@ export const MAGIC_CSS = `
 .mj-floor{ position:absolute; left:50%; bottom:12%; width:78%; height:70px; transform:translateX(-50%); border-radius:50%; opacity:0;
   background: radial-gradient(ellipse, rgba(255,236,200,.75), rgba(255,200,140,.2) 55%, transparent 72%); transition: opacity 1.2s ease 1s; }
 .mj-couple{ position:absolute; left:50%; bottom:13%; width:min(64%, 260px); transform:translateX(-50%); opacity:0; transition: opacity 1.2s ease 1.1s;
-  filter: drop-shadow(0 0 18px rgba(255,235,200,.45)); z-index:1; }
+  transform-origin:50% 100%; filter: drop-shadow(0 0 1.5px rgba(255,230,170,.95)) drop-shadow(0 0 16px rgba(255,214,150,.45)); z-index:1; }
 .mj-open .mj-spot, .mj-open .mj-floor, .mj-open .mj-couple{ opacity:1; }
-.mj-open .mj-couple{ animation: mj-waltz 3.4s ease-in-out infinite 2s; }
-@keyframes mj-waltz{ 0%,100%{ transform:translateX(-50%) rotate(-2deg); } 50%{ transform:translateX(-46%) rotate(2.5deg); } }
-.mj-gown, .mj-dupatta{ transform-origin:50% 0; transform-box: fill-box; }
-.mj-open .mj-dupatta{ animation: mj-swirl 2.3s ease-in-out infinite 1.8s; }
-.mj-open .mj-gown{ animation: mj-swirl 1.7s ease-in-out infinite 2s; }
-@keyframes mj-swirl{ 0%,100%{ transform:skewX(-4deg) scaleX(1); } 50%{ transform:skewX(5deg) scaleX(1.06); } }
+.mj-open .mj-couple{ animation: mj-waltz 6s ease-in-out infinite 2s; }
+@keyframes mj-waltz{ 0%,100%{ transform:translateX(-50%) rotate(-1.5deg); } 50%{ transform:translateX(-49%) rotate(1.5deg); } }
+.mj-gown{ transform-origin:0 0; transform-box: fill-box; } .mj-veilflow{ transform-origin:0 0; transform-box: fill-box; }
+.mj-open .mj-veilflow{ animation: mj-veil 3.2s ease-in-out infinite 1.8s; }
+@keyframes mj-veil{ 50%{ transform: rotate(-4deg) skewY(3deg); } }
+.mj-open .mj-gown{ animation: mj-swirl 3.4s ease-in-out infinite 2s; }
+@keyframes mj-swirl{ 0%,100%{ transform:skewX(-2deg) scaleX(1); } 50%{ transform:skewX(2.5deg) scaleX(1.04); } }
 .mj-dust{ position:absolute; inset:0; opacity:0; transition: opacity 1s ease 2s; pointer-events:none; }
 .mj-open .mj-dust{ opacity:1; }
 .mj-dust span{ position:absolute; top:-4%; width:3px; height:3px; border-radius:50%; background:#FFF2C8; box-shadow:0 0 6px #FFE3A0; animation: mj-fall 4.5s linear infinite; }

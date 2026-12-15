@@ -1,12 +1,12 @@
 // Signature experiences: each one replaces the usual sections of a premium
 // site with something only that invite has.
 //   theatre — playbill of "Acts", tear-off ticket RSVP, curtain-call applause
-//   mehendi — find the groom's name in the mehendi, saree-pallu events, bangle countdown
+//   mehendi — saree-pallu events, bangle countdown
 //   diya    — kolam that draws itself, ring a bell per ceremony, light-a-diya blessings
 //   mandap  — scroll walks through gate → mandap → dinner, saat phere vows
 //   sky     — events that light up like sparklers, wishes launched as fireworks
 // Site setting: website.signature = one of the ids above.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Send } from "lucide-react";
 import { firstName as first, parseWhen } from "@/components/premium/helpers";
 import { useBlessings } from "@/components/premium/Surprises";
@@ -15,7 +15,7 @@ import { chime, ringBell } from "@/components/premium/Magic";
 export const SIGNATURE_OPTIONS = [
   { id: "", label: "None", icon: "—" },
   { id: "theatre", label: "Theatre night", icon: "🎭" },
-  { id: "mehendi", label: "Mehendi hunt", icon: "🖐️" },
+  { id: "mehendi", label: "Pallu & bangles", icon: "🪷" },
   { id: "diya", label: "Bells & diyas", icon: "🪔" },
   { id: "mandap", label: "Mandap walk & vows", icon: "🔥" },
   { id: "sky", label: "Fireworks sky", icon: "🎆" },
@@ -239,102 +239,6 @@ function CurtainCall({ w, shareId, embedded, guestName }) {
 }
 
 // ======================================================================= MEHENDI
-const HAND = (
-  <>
-    <rect x="66" y="196" width="168" height="200" rx="70" />
-    <rect x="72" y="70" width="38" height="170" rx="19" transform="rotate(-8 91 155)" />
-    <rect x="116" y="34" width="38" height="200" rx="19" />
-    <rect x="160" y="48" width="38" height="190" rx="19" transform="rotate(5 179 143)" />
-    <rect x="200" y="100" width="34" height="150" rx="17" transform="rotate(14 217 175)" />
-    <rect x="50" y="200" width="42" height="135" rx="21" transform="rotate(-28 71 330)" />
-    <rect x="92" y="360" width="116" height="80" rx="20" />
-  </>
-);
-const SPOTS = [
-  { x: 135, y: 150, r: -90 }, // up the middle finger
-  { x: 150, y: 318, r: -18 }, // inside the palm mandala ring
-  { x: 150, y: 418, r: 0 }, // on the wrist band
-];
-
-function MehendiHand({ name, spot }) {
-  const petals = (cx, cy, rr, n, len) => Array.from({ length: n }, (_, i) => (
-    <path key={i} d={`M${cx} ${cy - rr} q ${len / 2.2} ${-len / 2} 0 ${-len} q ${-len / 2.2} ${len / 2} 0 ${len}Z`} transform={`rotate(${(360 / n) * i} ${cx} ${cy})`} />
-  ));
-  return (
-    <>
-      <defs><clipPath id="sg-hand">{HAND}</clipPath></defs>
-      <g fill="#E2AE84" stroke="#C98E63" strokeWidth="1">{HAND}</g>
-      <g clipPath="url(#sg-hand)" stroke="#7A3510" fill="none" strokeWidth="1.6" strokeLinecap="round">
-        {/* fingertips */}
-        {[[91, 78], [135, 42], [179, 56], [217, 108], [26, 236]].map(([x, y]) => <circle key={x} cx={x} cy={y + 8} r="16" fill="#7A3510" />)}
-        {/* finger bands and lattices */}
-        {[[91, 120], [135, 90], [179, 104], [217, 150]].map(([x, y]) => (
-          <g key={x}>
-            <path d={`M${x - 20} ${y} h40 M${x - 20} ${y + 6} h40 M${x - 20} ${y + 40} h40`} />
-            <path d={`M${x - 18} ${y + 8} l8 14 l8 -14 l8 14 l8 -14`} />
-            {[0, 1, 2].map((k) => <circle key={k} cx={x - 10 + k * 10} cy={y + 30} r="2" fill="#7A3510" />)}
-            <path d={`M${x - 14} ${y + 56} q14 -16 28 0 q-14 16 -28 0Z`} />
-          </g>
-        ))}
-        {/* palm mandala */}
-        <circle cx="150" cy="300" r="62" /><circle cx="150" cy="300" r="56" strokeDasharray="2 5" />
-        <g fill="none">{petals(150, 300, 18, 12, 30)}</g>
-        <circle cx="150" cy="300" r="16" fill="#7A3510" /><circle cx="150" cy="300" r="8" stroke="#E2AE84" />
-        <circle cx="150" cy="300" r="78" strokeDasharray="1 6" strokeWidth="3" />
-        {/* paisleys */}
-        <path d="M92 228 c-18 10 -12 36 6 30 c14 -6 8 -26 -6 -30 c10 -10 24 -6 26 6" />
-        <path d="M208 228 c18 10 12 36 -6 30 c-14 -6 -8 -26 6 -30 c-10 -10 -24 -6 -26 6" />
-        <path d="M72 300 q-14 30 6 58 M228 300 q14 30 -6 58" />
-        {/* wrist */}
-        <path d="M92 392 h116 M92 400 h116 M92 432 h116" />
-        {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${96 + i * 11.5} 400 q5.75 12 11.5 0`} />)}
-      </g>
-      {/* The hidden name, drawn in the same henna colour. */}
-      <text x={spot.x} y={spot.y} transform={`rotate(${spot.r} ${spot.x} ${spot.y})`} textAnchor="middle" className="sg-hidden-name" fill="#7A3510" fontSize="15">{name}</text>
-    </>
-  );
-}
-
-function MehendiHunt({ w, embedded }) {
-  const name = first(w.groom) || "Him";
-  const spot = useMemo(() => SPOTS[(name.length + (w.bride || "").length) % SPOTS.length], [name, w.bride]);
-  const [found, setFound] = useState(false);
-  const [misses, setMisses] = useState(0);
-  const [miss, setMiss] = useState(null);
-  const [hint, setHint] = useState(false);
-  const svgRef = useRef(null);
-  useEffect(() => { const t = setTimeout(() => setHint(true), 15000); return () => clearTimeout(t); }, []);
-  const tap = (e) => {
-    if (found) return;
-    const svg = svgRef.current;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX; pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    if (Math.hypot(p.x - spot.x, p.y - spot.y) < 42) { setFound(true); chime(); return; }
-    setMisses((m) => m + 1);
-    setMiss({ x: p.x, y: p.y, k: Date.now() });
-  };
-  const showHint = hint || misses >= 3;
-  return (
-    <section className="mt-16 text-center" data-testid="sig-mehendi">
-      <div className="ps-eyebrow">A little game</div>
-      <h2 className="ps-script mt-2 text-4xl" style={{ color: "var(--p)" }}>Find {name} in the mehendi</h2>
-      <p className="mt-1 text-sm italic opacity-70">Every bride hides the groom's name in her mehendi. Can you spot it? Tap on it.</p>
-      <div className="sg-hand-wrap">
-        <svg ref={svgRef} viewBox="0 0 300 450" className={`sg-hand ${found ? "sg-found" : ""}`} onClick={tap} data-testid="sig-hand" data-spot={`${spot.x},${spot.y}`}>
-          <MehendiHand name={name} spot={spot} />
-          {showHint && !found && <circle cx={spot.x} cy={spot.y} r="40" className="sg-hint-ring" />}
-          {miss && !found && <circle key={miss.k} cx={miss.x} cy={miss.y} r="16" className="sg-miss" />}
-          {found && <ellipse cx={spot.x} cy={spot.y} rx={spot.r === -90 ? 16 : 46} ry={spot.r === -90 ? 46 : 16} className="sg-found-ring" />}
-        </svg>
-      </div>
-      <p className="sg-hunt-msg" data-testid="sig-hunt-msg">
-        {found ? `You found ${name}! He'll be searching for it on the wedding night too.` : misses ? (showHint ? "Here's a hint: look where it glows." : "Not there… keep looking!") : embedded ? "Guests tap to search" : ""}
-      </p>
-    </section>
-  );
-}
-
 const PALLU = ["var(--p)", "#0F766E", "#B45309", "#7E22CE", "#BE185D", "#1D4ED8"];
 function PalluEvents({ w, revealAll }) {
   const events = eventsOf(w);
@@ -799,7 +703,7 @@ function SkyWall({ shareId, embedded, guestName }) {
 // Rsvp wraps the reply form; Wall replaces the blessings wall.
 export const SIGNATURES = {
   theatre: { Events: Playbill, Rsvp: TicketRsvp, Wall: CurtainCall },
-  mehendi: { Before: MehendiHunt, Events: PalluEvents, After: Bangles },
+  mehendi: { Events: PalluEvents, After: Bangles },
   diya: { Events: BellEvents, Wall: DiyaWall },
   mandap: { Events: MandapWalk, After: SaatPhere },
   sky: { Events: GlowEvents, Wall: SkyWall },
@@ -857,17 +761,6 @@ export const SIGNATURE_CSS = `
 .sg-note figcaption{ margin-top:.4rem; font-family:'Outfit', sans-serif; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#8B1028; }
 
 /* mehendi */
-.sg-hand-wrap{ margin:1rem auto 0; max-width:300px; }
-.sg-hand{ width:100%; height:auto; cursor:crosshair; filter: drop-shadow(0 12px 24px rgba(0,0,0,.25)); }
-.sg-hidden-name{ font-family:'Great Vibes', cursive; transition: fill .6s ease, font-size .6s ease; }
-.sg-found .sg-hidden-name{ fill:#B91C1C; font-size:20px; }
-.sg-hint-ring{ fill: rgba(255,215,120,.25); stroke:#F6C453; stroke-width:2; animation: sg-pulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin:center; }
-@keyframes sg-pulse{ 50%{ transform:scale(1.15); opacity:.5; } }
-.sg-miss{ fill:none; stroke:#fff; stroke-width:2; animation: sg-missfade .7s ease forwards; transform-box: fill-box; transform-origin:center; }
-@keyframes sg-missfade{ to{ transform:scale(1.8); opacity:0; } }
-.sg-found-ring{ fill:none; stroke:#D4A017; stroke-width:3; stroke-dasharray: 300; stroke-dashoffset:300; animation: sg-drawring 1s ease forwards; }
-@keyframes sg-drawring{ to{ stroke-dashoffset:0; } }
-.sg-hunt-msg{ min-height:1.6em; margin-top:.6rem; font-style:italic; font-size:17px; color:var(--p); }
 .sg-pallu{ border-radius:10px; overflow:hidden; box-shadow:0 8px 18px rgba(0,0,0,.18); }
 .sg-pallu-head{ position:relative; display:flex; width:100%; align-items:center; justify-content:space-between; padding:1.25rem 1.1rem; color:#FFF6E3;
   background: radial-gradient(circle, rgba(255,226,140,.5) 1.4px, transparent 2px) 0 0/18px 18px, linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 70%, #000)); }
