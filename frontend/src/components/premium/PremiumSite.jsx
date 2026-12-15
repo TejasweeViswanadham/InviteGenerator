@@ -9,6 +9,7 @@ import Opener, { OPENER_CSS } from "@/components/premium/Openers";
 import { MAGIC_CSS } from "@/components/premium/Magic";
 import { BlessingsWall, FlipClock, ScratchDate, SURPRISES_CSS } from "@/components/premium/Surprises";
 import { Hashtag, isNight, NIGHT_CSS, nightVars, Wardrobe } from "@/components/premium/Extras";
+import { SIGNATURE_CSS, SIGNATURES } from "@/components/premium/Signatures";
 
 /**
  * "Sacred Vows" premium wedding website: sealed envelope -> hero card -> story ->
@@ -27,7 +28,13 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   const design = DESIGNS[site.design] || {};
   const HeroC = design.Hero || HeroCard;
   const StoryC = design.Story || Story;
-  const EventsC = design.Events || Events;
+  // Signature experience (Signatures.jsx) replaces some sections with its own.
+  const sig = SIGNATURES[site.signature] || {};
+  const EventsC = sig.Events || design.Events || Events;
+  const SigBefore = sig.Before;
+  const SigAfter = sig.After;
+  const SigRsvp = sig.Rsvp;
+  const SigWall = sig.Wall;
   const GalleryC = design.Gallery || Gallery;
   const BlessingsC = design.Blessings || Blessings;
   const Head = design.SectionHead || SectionHead;
@@ -73,11 +80,11 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative overflow-x-hidden ps-design-${design.id || "sacred"} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      className={`relative ps-root ps-design-${design.id || "sacred"} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
       style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + NIGHT_CSS}</style>
+      <style>{ROOT_CSS + PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + (sig.Events ? SIGNATURE_CSS : "") + NIGHT_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
@@ -100,15 +107,19 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
         <HeroC w={w} />
         {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} shape={site.scratch_style === "hearts" ? "heart" : "coin"} />}
         <StoryC w={w} />
-        <EventsC w={w} revealAll={embedded} />
+        {SigBefore && <SigBefore w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
+        <EventsC w={w} revealAll={embedded} embedded={embedded} Head={Head} />
+        {SigAfter && <SigAfter w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
         <Wardrobe w={w} Head={Head} />
         <Venue v={w.venue || {}} embedded={embedded} Head={Head} />
         <Countdown w={w} title={data.title} shareLink={shareLink} />
         <GalleryC images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
-        {rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
+        {SigRsvp ? <SigRsvp w={w} rsvpSlot={rsvpSlot} guestName={greeting ? guestName : ""} /> : rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
         <Hashtag w={w} Head={Head} />
-        {site.blessings_wall !== false && <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />}
+        {site.blessings_wall !== false && (SigWall
+          ? <SigWall w={w} shareId={shareId} embedded={embedded} guestName={guestName} />
+          : <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />)}
         <BlessingsC w={w} />
       </main>
 
@@ -239,6 +250,10 @@ function Story({ w }) {
     </section>
   );
 }
+
+// "clip" hides sideways overflow without turning the page into its own scroll
+// box, so sticky sections (the mandap walk) still work; "hidden" is the fallback.
+const ROOT_CSS = ".ps-root{ overflow-x:hidden; overflow-x:clip; }";
 
 function Events({ w, revealAll }) {
   const events = (w.events || []).filter((e) => e.name);

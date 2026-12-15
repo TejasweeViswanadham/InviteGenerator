@@ -38,7 +38,7 @@ const audio = () => {
 };
 
 // A soft brass temple-bell strike (inharmonic partials with long decays).
-function ringBell(base = 392) {
+export function ringBell(base = 392) {
   const ac = audio();
   if (!ac) return;
   const now = ac.currentTime;
@@ -60,7 +60,7 @@ function ringBell(base = 392) {
 }
 
 // A short shimmering chime for reveals.
-function chime() {
+export function chime() {
   const ac = audio();
   if (!ac) return;
   const now = ac.currentTime;
@@ -92,22 +92,41 @@ function Leave({ leaving, children, className = "", testid, pos }) {
 }
 
 // ============================================================ blow → stage
+// A dancing couple: groom in safa and sherwani, bride twirling in a lehenga.
 const Couple = () => (
-  <svg viewBox="0 0 200 260" className="mj-couple" aria-hidden>
+  <svg viewBox="0 0 220 280" className="mj-couple" aria-hidden>
     <defs>
-      <linearGradient id="mjgown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#F3E3D6" /></linearGradient>
+      <linearGradient id="mjleh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C2185B" /><stop offset=".55" stopColor="#9B1030" /><stop offset="1" stopColor="#4A0716" /></linearGradient>
+      <linearGradient id="mjsher" x1="0" x2="1"><stop offset="0" stopColor="#F4E6C8" /><stop offset=".6" stopColor="#E6CFA0" /><stop offset="1" stopColor="#B99660" /></linearGradient>
     </defs>
-    <path d="M120 56 Q156 96 164 176 L154 178 Q144 104 118 62Z" fill="#fff" opacity=".35" />
+    {/* dupatta flowing behind the bride */}
+    <path className="mj-dupatta" d="M130 46 Q176 48 196 108 Q206 150 190 196 Q180 156 164 124 Q148 94 132 68Z" fill="rgba(246,227,180,.32)" stroke="#E9C97B" strokeWidth="1.2" />
+    {/* groom */}
     <g className="mj-groom">
-      <circle cx="84" cy="50" r="10" fill="#1A0A0C" />
-      <path d="M71 64 Q84 60 98 64 L101 142 L95 252 L87 252 L85 168 L81 252 L73 252 L69 142Z" fill="#1A0A0C" />
-      <path d="M96 70 Q112 80 117 96" stroke="#1A0A0C" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M68 172 L72 262 L80 262 L82 182 L86 182 L88 262 L96 262 L100 172Z" fill="#E9DDC4" />
+      <path d="M70 262 h12 v5 h-14Z M86 262 h12 v5 h-12Z" fill="#7A3510" />
+      <path d="M68 64 Q83 59 98 64 L103 118 L110 174 L58 174 L63 118Z" fill="url(#mjsher)" />
+      <path d="M83 66 L83 170" stroke="#B8862E" strokeWidth="1.5" strokeDasharray="1 6" strokeLinecap="round" />
+      <path d="M96 66 Q118 94 126 110" stroke="url(#mjsher)" strokeWidth="9" strokeLinecap="round" fill="none" />
+      <path d="M70 68 Q62 40 102 18" stroke="url(#mjsher)" strokeWidth="8" strokeLinecap="round" fill="none" />
+      <circle cx="83" cy="52" r="10.5" fill="#C68B5E" />
+      <path d="M71 46 Q72 30 84 30 Q97 30 96 46 Q84 40 71 46Z" fill="#B91C1C" />
+      <path d="M72 44 Q84 37 96 44" stroke="#F6E27A" strokeWidth="1.6" fill="none" />
+      <path d="M94 34 Q104 22 98 12" stroke="#F6E27A" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <path d="M96 44 Q104 58 100 70" stroke="#B91C1C" strokeWidth="3" fill="none" />
     </g>
+    {/* bride */}
     <g className="mj-bride">
-      <circle cx="115" cy="58" r="9" fill="#2A1712" /><circle cx="121" cy="53" r="5" fill="#2A1712" />
-      <path d="M107 70 L123 70 L121 104 L109 104Z" fill="url(#mjgown)" />
-      <path className="mj-gown" d="M109 102 C100 150 82 212 60 254 L176 254 C156 212 136 150 121 102Z" fill="url(#mjgown)" />
-      <path d="M109 76 Q97 70 91 66" stroke="#F3E3D6" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path className="mj-gown" d="M124 98 C112 140 84 200 50 262 Q130 280 212 258 C182 200 152 140 140 98Z" fill="url(#mjleh)" />
+      <path className="mj-gown" d="M56 250 Q130 268 206 248" stroke="#F6C453" strokeWidth="7" fill="none" />
+      <path className="mj-gown" d="M98 180 Q132 192 170 178 M80 216 Q132 230 188 212" stroke="#F6C453" strokeWidth="1.2" strokeDasharray="2 5" fill="none" />
+      <path d="M122 66 L142 66 L141 100 L123 100Z" fill="#9B1030" />
+      <path d="M124 70 Q112 42 106 18" stroke="#C68B5E" strokeWidth="6" strokeLinecap="round" fill="none" />
+      <circle cx="132" cy="53" r="9.5" fill="#C68B5E" />
+      <path d="M122 50 Q124 38 134 40 Q144 42 142 52 Q132 44 122 50Z" fill="#1A0A0C" />
+      <circle cx="141" cy="47" r="6" fill="#1A0A0C" />
+      <path d="M122 48 Q134 30 146 46 Q150 60 144 70" stroke="#E9C97B" strokeWidth="1.4" fill="none" />
+      <circle cx="104" cy="17" r="3" fill="#F6C453" />
     </g>
   </svg>
 );
@@ -164,7 +183,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
           p.vx += (dx / d) * f;
           p.vy += (dy / d) * f;
         }
-        if (sw && Math.hypot(p.x - sw.x, p.y - sw.y) < 64) {
+        if (sw && Math.hypot(p.x - sw.x, p.y - sw.y) < 90) {
           p.vx += sw.dx * (0.25 + Math.random() * 0.3);
           p.vy += sw.dy * (0.25 + Math.random() * 0.3) - 0.6;
         }
@@ -266,6 +285,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
           <div className="mj-small mj-late">{dateCity(w)}</div>
         </div>
         <div className="mj-curtain mj-curtain-l" /><div className="mj-curtain mj-curtain-r" />
+        <span className="mj-tie mj-tie-l" /><span className="mj-tie mj-tie-r" />
         <div className="mj-valance" />
         {phase === "ready" && <button type="button" className="mj-enter" onClick={enter} data-testid="opener-enter">Open the invitation</button>}
       </div>
@@ -652,7 +672,7 @@ export const MAGIC_CSS = `
 .mj-small{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--gl); opacity:.9; }
 .mj-greet{ font-family:'Cormorant Garamond', serif; font-style:italic; font-size:19px; color:var(--gl); margin-bottom:8px; }
 .mj-hint-big{ font-family:'Cormorant Garamond', serif; font-size:30px; color:#FFF4E0; text-shadow:0 2px 14px rgba(0,0,0,.6); margin:4px 0 6px; }
-.mj-note{ margin-top:12px; font-size:11px; color:#FFF4E0; opacity:.6; max-width:260px; }
+.mj-note{ margin:12px auto 0; font-size:11px; color:#FFF4E0; opacity:.6; max-width:260px; }
 .mj-write{ font-family:'Great Vibes', cursive; font-size:clamp(40px, 12vw, 56px); line-height:1.1; color:var(--gl); text-shadow:0 2px 16px rgba(0,0,0,.45); margin:6px 0; }
 .mj-enter{ margin-top:18px; padding:10px 22px; border-radius:999px; border:1px solid var(--gl); background: color-mix(in srgb, var(--pd) 70%, transparent); color:#FFF4E0;
   font-size:12px; letter-spacing:.2em; text-transform:uppercase; white-space:nowrap; animation: mj-pulse 2s ease-in-out infinite; cursor:pointer; }
@@ -662,32 +682,41 @@ export const MAGIC_CSS = `
 
 /* blow → stage */
 .mj-theatre{ position:absolute; inset:0; background: radial-gradient(ellipse at 50% 30%, #2A0A0E, #0A0204 75%); }
-.mj-spot{ position:absolute; left:50%; top:-10%; width:120%; height:110%; transform:translateX(-50%); opacity:0;
-  background: linear-gradient(180deg, rgba(255,240,210,.55), rgba(255,220,170,.18) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 84% 100%, 16% 100%); filter: blur(6px); transition: opacity 1.4s ease 1.2s; }
+.mj-spot{ position:absolute; left:50%; top:-10%; width:120%; height:110%; transform:translateX(-50%); opacity:0; z-index:1;
+  background: linear-gradient(180deg, rgba(255,240,210,.55), rgba(255,220,170,.18) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 84% 100%, 16% 100%); filter: blur(6px); transition: opacity 1.2s ease .8s; }
 .mj-floor{ position:absolute; left:50%; bottom:12%; width:78%; height:70px; transform:translateX(-50%); border-radius:50%; opacity:0;
-  background: radial-gradient(ellipse, rgba(255,236,200,.75), rgba(255,200,140,.2) 55%, transparent 72%); transition: opacity 1.2s ease 1.5s; }
-.mj-couple{ position:absolute; left:50%; bottom:13%; width:min(56%, 230px); transform:translateX(-50%); opacity:0; transition: opacity 1.2s ease 1.8s;
-  filter: drop-shadow(0 0 18px rgba(255,235,200,.55)); }
+  background: radial-gradient(ellipse, rgba(255,236,200,.75), rgba(255,200,140,.2) 55%, transparent 72%); transition: opacity 1.2s ease 1s; }
+.mj-couple{ position:absolute; left:50%; bottom:13%; width:min(64%, 260px); transform:translateX(-50%); opacity:0; transition: opacity 1.2s ease 1.1s;
+  filter: drop-shadow(0 0 18px rgba(255,235,200,.45)); z-index:1; }
 .mj-open .mj-spot, .mj-open .mj-floor, .mj-open .mj-couple{ opacity:1; }
 .mj-open .mj-couple{ animation: mj-waltz 3.4s ease-in-out infinite 2s; }
 @keyframes mj-waltz{ 0%,100%{ transform:translateX(-50%) rotate(-2deg); } 50%{ transform:translateX(-46%) rotate(2.5deg); } }
-.mj-gown{ transform-origin:50% 0; transform-box: fill-box; }
+.mj-gown, .mj-dupatta{ transform-origin:50% 0; transform-box: fill-box; }
+.mj-open .mj-dupatta{ animation: mj-swirl 2.3s ease-in-out infinite 1.8s; }
 .mj-open .mj-gown{ animation: mj-swirl 1.7s ease-in-out infinite 2s; }
 @keyframes mj-swirl{ 0%,100%{ transform:skewX(-4deg) scaleX(1); } 50%{ transform:skewX(5deg) scaleX(1.06); } }
 .mj-dust{ position:absolute; inset:0; opacity:0; transition: opacity 1s ease 2s; pointer-events:none; }
 .mj-open .mj-dust{ opacity:1; }
 .mj-dust span{ position:absolute; top:-4%; width:3px; height:3px; border-radius:50%; background:#FFF2C8; box-shadow:0 0 6px #FFE3A0; animation: mj-fall 4.5s linear infinite; }
 @keyframes mj-fall{ to{ transform: translateY(110vh); opacity:.2; } }
-.mj-stage-text{ position:absolute; left:6%; right:6%; top:12%; text-align:center; opacity:0; transition: opacity .8s ease 2.4s; }
+.mj-stage-text{ position:absolute; left:6%; right:6%; top:12%; z-index:4; text-align:center; opacity:0; transition: opacity .8s ease 1.3s; }
 .mj-open .mj-stage-text{ opacity:1; }
-.mj-stage-text .mj-write{ clip-path: inset(0 100% 0 0); transition: clip-path 2.2s cubic-bezier(.4,0,.2,1) 2.6s; }
+.mj-stage-text .mj-write{ clip-path: inset(0 100% 0 0); transition: clip-path 1.5s cubic-bezier(.4,0,.2,1) 1.5s; }
 .mj-open .mj-stage-text .mj-write{ clip-path: inset(0 0 0 0); }
-.mj-late{ opacity:0; transition: opacity .8s ease 4.4s; } .mj-open .mj-late{ opacity:.9; }
+.mj-late{ opacity:0; transition: opacity .8s ease 2.9s; } .mj-open .mj-late{ opacity:.9; }
 .mj-curtain{ position:absolute; top:0; bottom:0; width:52%; z-index:2;
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--p) 80%, #000) 0 10px, var(--p) 10px 24px, color-mix(in srgb, var(--p) 70%, #fff 8%) 24px 30px, var(--p) 30px 40px, color-mix(in srgb, var(--p) 75%, #000) 40px 52px);
-  box-shadow: inset 0 0 60px rgba(0,0,0,.55); transition: transform 2.2s cubic-bezier(.6,0,.3,1) .2s; }
-.mj-curtain-l{ left:0; transform-origin:left top; } .mj-curtain-r{ right:0; transform-origin:right top; }
-.mj-open .mj-curtain-l{ transform: translateX(-72%) scaleX(.5); } .mj-open .mj-curtain-r{ transform: translateX(72%) scaleX(.5); }
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--p) 75%, #000) 0 10px, var(--p) 10px 24px, color-mix(in srgb, var(--p) 70%, #fff 10%) 24px 30px, var(--p) 30px 40px, color-mix(in srgb, var(--p) 72%, #000) 40px 52px);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.55); transition: clip-path 2s cubic-bezier(.6,0,.3,1) .15s; }
+/* Closed: two full panels. Open: each gathers into a drape tied back at the side. */
+.mj-curtain-l{ left:0; clip-path: polygon(0 0, 100% 0, 100% 56%, 100% 100%, 0 100%); }
+.mj-curtain-r{ right:0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 56%); }
+.mj-open .mj-curtain-l{ clip-path: polygon(0 0, 40% 0, 13% 56%, 24% 100%, 0 100%); }
+.mj-open .mj-curtain-r{ clip-path: polygon(60% 0, 100% 0, 100% 100%, 76% 100%, 87% 56%); }
+.mj-tie{ position:absolute; z-index:3; top:calc(56% - 6px); width:9%; height:12px; border-radius:6px; opacity:0; transition: opacity .6s ease 1.9s;
+  background: repeating-linear-gradient(45deg, #F6E27A 0 4px, #B8862E 4px 8px); box-shadow:0 3px 6px rgba(0,0,0,.5); }
+.mj-tie::after{ content:""; position:absolute; left:50%; top:8px; width:8px; height:26px; transform:translateX(-50%); border-radius:2px 2px 6px 6px; background: linear-gradient(#F6E27A, #B8862E); }
+.mj-tie-l{ left:2%; } .mj-tie-r{ right:2%; }
+.mj-open .mj-tie{ opacity:1; }
 .mj-valance{ position:absolute; left:0; right:0; top:0; height:56px; z-index:3; background: linear-gradient(180deg, color-mix(in srgb, var(--p) 60%, #000), var(--p));
   border-bottom:4px solid var(--g); box-shadow: 0 8px 18px rgba(0,0,0,.5);
   -webkit-mask: radial-gradient(28px 18px at 28px 100%, transparent 98%, #000) -28px 0/56px 100% repeat-x; mask: radial-gradient(28px 18px at 28px 100%, transparent 98%, #000) -28px 0/56px 100% repeat-x; }

@@ -246,13 +246,15 @@ export function ScratchDate({ target, title = "Scratch to reveal the big day", s
 }
 
 // ------------------------------------------------------------ blessings wall
-const SAMPLE_BLESSINGS = [
+export const SAMPLE_BLESSINGS = [
   { id: "s1", name: "Lakshmi Aunty", message: "May your life together be filled with love, laughter and endless blessings!" },
   { id: "s2", name: "Ravi & family", message: "Wishing you both a lifetime of happiness. Can't wait to dance at the sangeet!" },
   { id: "s3", name: "Priya", message: "So happy for you two! Here's to forever ❤️" },
 ];
 
-export function BlessingsWall({ shareId, embedded, guestName = "" }) {
+// Loading and sending blessings, shared by the wall below and the themed
+// walls in Signatures.jsx. send() resolves to the new blessing (or null).
+export function useBlessings(shareId, embedded, guestName = "") {
   const [items, setItems] = useState(embedded ? SAMPLE_BLESSINGS : []);
   const [name, setName] = useState(guestName);
   const [message, setMessage] = useState("");
@@ -266,21 +268,33 @@ export function BlessingsWall({ shareId, embedded, guestName = "" }) {
   }, [shareId, live]);
 
   const send = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     setError("");
-    if (!name.trim() || !message.trim()) { setError("Please add your name and a few words."); return; }
-    if (!live) { setItems((l) => [{ id: `${Date.now()}`, name, message }, ...l]); setMessage(""); return; }
+    if (!name.trim() || !message.trim()) { setError("Please add your name and a few words."); return null; }
+    if (!live) {
+      const item = { id: `${Date.now()}`, name, message };
+      setItems((l) => [item, ...l]);
+      setMessage("");
+      return item;
+    }
     setSending(true);
     try {
       const { data } = await api.post(`/public/${shareId}/blessings`, { name, message });
       setItems((l) => [data, ...l]);
       setMessage("");
+      return data;
     } catch (err) {
       setError(errorMessage(err, "Couldn't send your blessing. Please try again."));
+      return null;
     } finally {
       setSending(false);
     }
   };
+  return { items, name, setName, message, setMessage, sending, error, send };
+}
+
+export function BlessingsWall({ shareId, embedded, guestName = "" }) {
+  const { items, name, setName, message, setMessage, sending, error, send } = useBlessings(shareId, embedded, guestName);
 
   return (
     <section className="mt-16" data-testid="blessings-wall">

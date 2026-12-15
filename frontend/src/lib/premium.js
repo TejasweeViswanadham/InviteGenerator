@@ -762,13 +762,13 @@ const jaadu = (id, name, fromId, theme, opener, effects, couple, over = {}) => {
 };
 PREMIUM_TEMPLATES.push(...[
   jaadu("premium-jaadu-ruby", "Ruby Hour · Ruby & Champagne", "premium-midnight-emerald", "ruby", "blow", ["sparkles"],
-    ["Anaya Sethi", "Vir Malhotra"], { invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
+    ["Anaya Sethi", "Vir Malhotra"], { signature: "theatre", invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
   jaadu("premium-jaadu-ghunghat", "Ghunghat · Kumkum & Gold", "premium-royal-rajwada", "rajwada", "veil", ["petals"],
-    ["Gauri Rathore", "Aditya Singh"]),
+    ["Gauri Rathore", "Aditya Singh"], { signature: "mehendi" }),
   jaadu("premium-jaadu-ghanti", "Mandir Ghanti · Tanjore Gold", "premium-tanjore-kalyanam", "tanjore", "bells", ["flowers"],
-    ["Lakshmi Iyer", "Karthik Raman"]),
+    ["Lakshmi Iyer", "Karthik Raman"], { signature: "diya" }),
   jaadu("premium-jaadu-mandap", "Mandap 3D · Kumkum & Brass", "premium-temple-kumkum", "kumkum", "mandap", ["petals"],
-    ["Divya Reddy", "Arjun Varma"]),
+    ["Divya Reddy", "Arjun Varma"], { signature: "mandap" }),
   jaadu("premium-jaadu-phuljhadi", "Phuljhadi · Onyx & Gold", "premium-midnight-emerald", "onyx", "sparklers", ["sparkles"],
-    ["Myra Khanna", "Rohan Bajaj"], { invocation: "A night of sparklers and forever", story_title: "Light it up" }),
+    ["Myra Khanna", "Rohan Bajaj"], { signature: "sky", invocation: "A night of sparklers and forever", story_title: "Light it up" }),
 ].filter(Boolean));

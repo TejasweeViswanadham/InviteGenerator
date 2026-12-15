@@ -17,6 +17,7 @@ import { PREMIUM_DESIGNS } from "@/components/premium/designs";
 import { firstName } from "@/components/premium/helpers";
 import { DRESS_COLORS, suggestHashtag } from "@/components/premium/Extras";
 import { MAGIC_ICONS } from "@/components/premium/Magic";
+import { SIGNATURE_OPTIONS } from "@/components/premium/Signatures";
 
 const SEALS = [
   { v: "ॐ", label: "ॐ Om" },
@@ -310,6 +311,22 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             ))}
           </div>
           <p className="mt-1.5 text-xs text-stone-500">Use “Replay” above the preview to watch it again.</p>
+        </Field>
+        <Field label="Signature experience (something only this invite has)">
+          <div className="grid grid-cols-3 gap-2" data-testid="premium-signature-picker">
+            {SIGNATURE_OPTIONS.map((o) => (
+              <button
+                key={o.id || "none"}
+                onClick={() => setWebsite({ signature: o.id })}
+                className={`rounded-lg border-2 px-2 py-2.5 text-xs ${(w.signature || "") === o.id ? "border-[#1A1A1A] bg-stone-50" : "border-stone-200"}`}
+                data-testid={`premium-signature-${o.id || "none"}`}
+              >
+                <div className="mb-1 text-lg">{o.icon}</div>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-stone-500">Replaces the events, reply or blessings sections with a themed experience.</p>
         </Field>
         <div className="space-y-2" data-testid="premium-surprises">
           <div className="chip-label">Surprises for guests</div>
