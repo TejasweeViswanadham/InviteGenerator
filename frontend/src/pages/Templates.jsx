@@ -1,22 +1,24 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Nav from "@/components/Nav";
 import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
+import TemplatePreview from "@/components/TemplatePreview";
 import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
-import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, COLLECTIONS, LOOKS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
+import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
 import { PREMIUM_TEMPLATES, themeOf } from "@/lib/premium";
+import { DESIGN_STYLES, designStyleOf, styleLabel } from "@/lib/templateStyles";
 import { firstName } from "@/components/premium/helpers";
 import { trackEvent } from "@/lib/analytics";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Crown, Layers, Plus, Search, Sparkles, X } from "lucide-react";
+import { Crown, Eye, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
-// "All" tab: interleave event types round-robin (wedding, birthday, …) so every
-// event shows up near the top, keeping each event's own template order.
-const ALL_MIXED = (() => {
+// Every template, free and premium, in one list. "All" interleaves event
+// types (wedding, birthday, …) so each shows up near the top.
+const FREE = (() => {
   const groups = EVENT_TYPES.map((e) => TEMPLATES.filter((t) => t.event_type === e.id));
   const known = new Set(EVENT_TYPES.map((e) => e.id));
   const rest = TEMPLATES.filter((t) => !known.has(t.event_type));
@@ -26,72 +28,98 @@ const ALL_MIXED = (() => {
   }
   return [...out, ...rest];
 })();
+const ALL = (() => {
+  // A premium design after every few free ones, so both are visible early.
+  const out = [];
+  let p = 0;
+  FREE.forEach((t, i) => {
+    out.push(t);
+    if (i % 4 === 3 && p < PREMIUM_TEMPLATES.length) out.push(PREMIUM_TEMPLATES[p++]);
+  });
+  return [...out, ...PREMIUM_TEMPLATES.slice(p)];
+})().map((t) => ({ ...t, designStyle: designStyleOf(t) }));
+
+const CATEGORY_ICONS = { all: "✦", wedding: "💍", birthday: "🎂", baby_shower: "🍼", anniversary: "🥂", housewarming: "🏡", ceremony: "🪔", corporate: "💼", festival: "🎉", graduation: "🎓", premium: "👑" };
+const CATEGORIES = [{ id: "all", label: "All" }, ...EVENT_TYPES, { id: "premium", label: "Wedding websites" }];
+
+const eventLabel = (t) => EVENT_TYPES.find((e) => e.id === t.event_type)?.label || "";
+const fnLabel = (t) => OCCASIONS[t.event_type]?.find((o) => o.id === occasionOf(t))?.label || "";
 
 export default function Templates() {
   const navigate = useNavigate();
-  // ?type=birthday (e.g. from a guest page's "create your own" button) opens that tab.
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState(() => {
+  const [params, setParams] = useSearchParams();
+  const [cat, setCat] = useState(() => {
     const t = params.get("type");
-    return EVENT_TYPES.some((e) => e.id === t) || ["styles", "collections"].includes(t) ? t : "all";
+    return EVENT_TYPES.some((e) => e.id === t) || t === "premium" ? t : "all";
   });
-  const [style, setStyle] = useState(() => params.get("style") || "");
-  // Language filter: ?lang=te opens Telugu templates directly.
-  const [lang, setLang] = useState(() => {
-    const l = params.get("lang");
-    return LANGUAGES.some((x) => x.id === l) ? l : "all";
-  });
-  // Function filter on tabs that have them (Wedding: haldi, sangeet…; Ceremonies).
+  const [lang, setLang] = useState(() => (LANGUAGES.some((x) => x.id === params.get("lang")) ? params.get("lang") : "all"));
   const [occasion, setOccasion] = useState(() => params.get("occasion") || "all");
-  // Collections tab: ?type=collections&collection=regional&look=motion
-  const [collection, setCollection] = useState(() => params.get("collection") || "all");
-  const [look, setLook] = useState(() => params.get("look") || "all");
-  const [query, setQuery] = useState("");
+  const [design, setDesign] = useState(() => (DESIGN_STYLES.some((s) => s.id === params.get("design")) ? params.get("design") : "all"));
+  // Wedding traditions (South Indian, Nikah…), kept from earlier links (?style=).
+  const [tradition, setTradition] = useState(() => params.get("style") || "");
+  const [price, setPrice] = useState(() => (["free", "premium"].includes(params.get("price")) ? params.get("price") : "all"));
+  const [query, setQuery] = useState(() => params.get("q") || "");
+  const [showFilters, setShowFilters] = useState(false);
   const [creating, setCreating] = useState(null);
-  const occasions = OCCASIONS[tab] || [];
+  const [previewId, setPreviewId] = useState(null);
+  const occasions = cat === "premium" ? [] : OCCASIONS[cat] || [];
 
-  const byTab = useMemo(() => {
-    if (tab === "premium") return PREMIUM_TEMPLATES;
-    if (tab === "styles") return TEMPLATES.filter((t) => t.collection === "styles");
-    if (tab === "collections") return TEMPLATES.filter((t) => t.collection && t.collection !== "styles");
-    if (tab === "all") return ALL_MIXED;
-    return TEMPLATES.filter((t) => t.event_type === tab);
-  }, [tab]);
-  const matchesOccasion = (t) => occasion === "all" || !occasions.length || occasionOf(t) === occasion;
-  // Style chips (South Indian, Shiv–Parvati, Nikah…) only on the Wedding tab.
-  const styles = useMemo(
-    () => (tab === "wedding" ? [...new Set(byTab.filter(matchesOccasion).map((t) => t.style).filter(Boolean))] : []),
-    [tab, byTab, occasion] // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep the address in step, so a filtered gallery can be shared or bookmarked.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (cat !== "all") next.set("type", cat);
+    if (lang !== "all") next.set("lang", lang);
+    if (occasion !== "all") next.set("occasion", occasion);
+    if (design !== "all") next.set("design", design);
+    if (tradition) next.set("style", tradition);
+    if (price !== "all") next.set("price", price);
+    if (query.trim()) next.set("q", query.trim());
+    setParams(next, { replace: true });
+  }, [cat, lang, occasion, design, tradition, price, query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const inCat = (t) => (cat === "all" ? true : cat === "premium" ? !!t.premium : t.event_type === cat);
+  const traditions = useMemo(
+    () => (cat === "wedding" ? [...new Set(ALL.filter((t) => t.event_type === "wedding" && !t.premium).map((t) => t.style).filter(Boolean))].filter((s) => !/^(modern|classic)$/i.test(s)) : []),
+    [cat]
   );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return byTab.filter((t) => {
-      if (style && (t.style || "").toLowerCase() !== style.toLowerCase()) return false;
-      if (!matchesOccasion(t)) return false;
-      if (tab === "collections" && collection !== "all" && t.collection !== collection) return false;
-      if (tab === "collections" && look !== "all" && t.look !== look) return false;
+    return ALL.filter((t) => {
+      if (!inCat(t)) return false;
+      if (price === "free" && t.premium) return false;
+      if (price === "premium" && !t.premium) return false;
       if (lang !== "all" && (t.language || "en") !== lang) return false;
+      if (design !== "all" && t.designStyle !== design) return false;
+      if (occasions.length && occasion !== "all" && occasionOf(t) !== occasion) return false;
+      if (tradition && (t.style || "").toLowerCase() !== tradition.toLowerCase()) return false;
       if (!q) return true;
-      const label = EVENT_TYPES.find((e) => e.id === t.event_type)?.label || "";
-      const fn = OCCASIONS[t.event_type]?.find((o) => o.id === occasionOf(t))?.label || "";
-      return [t.name, t.style, label, fn, t.data.title, t.data.subtitle].some((v) => (v || "").toLowerCase().includes(q));
+      return [t.name, t.style, eventLabel(t), fnLabel(t), styleLabel(t.designStyle), t.data.title, t.data.subtitle, t.premium ? "premium website" : "free"]
+        .some((v) => (v || "").toLowerCase().includes(q));
     });
-  }, [byTab, style, query, lang, occasion, collection, look]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chooseTab = (id) => {
-    setTab(id);
-    setStyle("");
-    setOccasion("all");
-    setCollection("all");
-    setLook("all");
-  };
+  }, [cat, lang, occasion, design, tradition, price, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Visitors without an account design a browser draft; it moves to their
-  // account when they sign up (see lib/draft.js).
+  const chooseCat = (id) => {
+    setCat(id);
+    setOccasion("all");
+    setTradition("");
+    if (id === "premium") setPrice("all");
+  };
+  const clearAll = () => { setCat("all"); setLang("all"); setOccasion("all"); setDesign("all"); setTradition(""); setPrice("all"); setQuery(""); };
+  const active = [
+    cat !== "all" && { k: "cat", label: CATEGORIES.find((c) => c.id === cat)?.label, clear: () => chooseCat("all") },
+    lang !== "all" && { k: "lang", label: LANGUAGES.find((l) => l.id === lang)?.native, clear: () => setLang("all") },
+    occasion !== "all" && occasions.length > 0 && { k: "fn", label: occasions.find((o) => o.id === occasion)?.label, clear: () => setOccasion("all") },
+    design !== "all" && { k: "design", label: styleLabel(design), clear: () => setDesign("all") },
+    tradition && { k: "trad", label: tradition, clear: () => setTradition("") },
+    price !== "all" && { k: "price", label: price === "free" ? "Free" : "Premium", clear: () => setPrice("all") },
+    query.trim() && { k: "q", label: `“${query.trim()}”`, clear: () => setQuery("") },
+  ].filter(Boolean);
+  const extraFilters = [design !== "all", occasion !== "all" && occasions.length > 0, !!tradition, price !== "all"].filter(Boolean).length;
+
   const openDraft = (payload) => {
     startDraft(payload);
     navigate(`/editor/${DRAFT_ID}`);
   };
-
   const startFrom = async (tpl) => {
     const payload = { ...tpl.data, event_type: tpl.event_type, occasion: occasionOf(tpl) };
     trackEvent("template_view", { template_category: tpl.event_type || "other", language: tpl.language || "en" });
@@ -107,7 +135,6 @@ export default function Templates() {
       setCreating(null);
     }
   };
-
   const startBlank = async (type) => {
     const payload = {
       title: "Untitled Invitation",
@@ -137,260 +164,198 @@ export default function Templates() {
     }
   };
 
+  const previewIndex = filtered.findIndex((t) => t.id === previewId);
+  const chip = (on) => `shrink-0 rounded-full border px-3.5 py-1.5 text-sm smooth ${on ? "border-[#1A1A1A] bg-[#1A1A1A] text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"}`;
+  const soft = (on) => `shrink-0 rounded-full border px-3 py-1.5 text-[13px] smooth ${on ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"}`;
+
   return (
     <div className="min-h-screen bg-[#FAF9F6]">
       <Nav />
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-10 sm:py-16">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-10 sm:pt-12">
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <span className="chip-label">Choose a starter</span>
-            <h1 className="font-display mt-2 text-5xl">Templates</h1>
-            <p className="mt-2 max-w-xl text-sm text-stone-600">
-              Every template is a starting point. Change anything — text, colors, background, layout.
-              {!isSignedIn() && <span className="font-medium text-stone-800"> No sign-up needed to start.</span>}
-            </p>
-            <p className="mt-2 text-sm text-stone-600">
-              Rather have us design it?{" "}
-              <a href={`${process.env.PUBLIC_URL || ""}/order`} onClick={(e) => { e.preventDefault(); navigate("/order"); }} className="font-medium text-[#B85C3E] underline" data-testid="templates-order-link">Get it designed for you →</a>
+            <h1 className="font-display text-4xl sm:text-5xl">Templates</h1>
+            <p className="mt-1 hidden text-sm text-stone-600 sm:block">
+              Pick a design, then change anything.{!isSignedIn() && <span className="font-medium text-stone-800"> No sign-up needed to start.</span>}{" "}
+              <a href={`${process.env.PUBLIC_URL || ""}/order`} onClick={(e) => { e.preventDefault(); navigate("/order"); }} className="text-[#B85C3E] underline" data-testid="templates-order-link">Or have us design it →</a>
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="rounded-full"
-            onClick={() => startBlank(tab === "all" || tab === "premium" ? "wedding" : tab)}
-            data-testid="templates-blank-btn"
-          >
-            <Plus className="mr-2 h-4 w-4" /> Start blank
+          <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => startBlank(cat === "all" || cat === "premium" ? "wedding" : cat)} data-testid="templates-blank-btn">
+            <Plus className="mr-1.5 h-4 w-4" /> Start blank
           </Button>
         </div>
 
-        {/* Filters */}
-        <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
-          {[{ id: "all", label: "All" }, { id: "collections", label: "Collections" }, { id: "styles", label: "New styles" }, ...EVENT_TYPES, { id: "premium", label: "Premium" }].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => chooseTab(t.id)}
-              className={`rounded-full border px-5 py-2 text-xs smooth ${
-                tab === t.id
-                  ? "border-[#1A1A1A] bg-[#1A1A1A] text-white"
-                  : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"
-              }`}
-              style={{ letterSpacing: "0.2em", textTransform: "uppercase" }}
-              data-testid={`template-filter-${t.id}`}
-            >
-              {t.id === "premium" && <Crown className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />}
-              {t.id === "styles" && <Sparkles className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />}
-              {t.id === "collections" && <Layers className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />}
-              {t.label}
+        {/* Search + categories stay at hand while scrolling. */}
+        <div className="sticky top-0 z-30 -mx-4 mt-4 border-b border-stone-200/70 bg-[#FAF9F6]/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-10 sm:px-10" data-testid="template-toolbar">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search designs" className="h-10 rounded-full bg-white pl-9 pr-9" data-testid="template-search" />
+              {query && (
+                <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700" aria-label="Clear search"><X className="h-4 w-4" /></button>
+              )}
+            </div>
+            <button type="button" onClick={() => setShowFilters((v) => !v)} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm lg:hidden ${showFilters || extraFilters ? "border-[#1A1A1A] bg-[#1A1A1A] text-white" : "border-stone-200 bg-white text-stone-700"}`} data-testid="template-filters-toggle">
+              <SlidersHorizontal className="h-4 w-4" /> Filters{extraFilters ? ` · ${extraFilters}` : ""}
             </button>
-          ))}
-        </div>
-
-        {/* Function (wedding functions, ceremonies) */}
-        {occasions.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="template-occasions">
-            <span className="mr-1 text-xs text-stone-500">Function</span>
-            {[{ id: "all", label: "All" }, ...occasions].map((o) => (
-              <button
-                key={o.id}
-                onClick={() => { setOccasion(o.id); setStyle(""); }}
-                className={`rounded-full border px-3.5 py-1.5 text-sm smooth ${
-                  occasion === o.id ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
-                }`}
-                data-testid={`template-occasion-${o.id}`}
-              >
-                {o.label}
+          </div>
+          <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:-mx-10 sm:px-10" data-testid="template-categories">
+            {CATEGORIES.map((c) => (
+              <button key={c.id} onClick={() => chooseCat(c.id)} className={chip(cat === c.id)} data-testid={`template-filter-${c.id}`}>
+                <span className="mr-1.5" aria-hidden>{CATEGORY_ICONS[c.id]}</span>{c.label}
               </button>
             ))}
           </div>
-        )}
-
-        {tab === "collections" && (
-          <>
-            <ChipRow label="Collection" items={COLLECTIONS} value={collection} onChange={setCollection} testid="template-collection" />
-            <ChipRow label="Look" items={LOOKS} value={look} onChange={setLook} testid="template-look" />
-          </>
-        )}
-
-        {/* Language */}
-        <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="template-languages">
-          <span className="mr-1 text-xs text-stone-500">Language</span>
-          {[{ id: "all", native: "All" }, ...LANGUAGES].map((l) => (
-            <button
-              key={l.id}
-              onClick={() => setLang(l.id)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm smooth ${
-                lang === l.id ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
-              }`}
-              data-testid={`template-lang-${l.id}`}
-            >
-              {l.native}
-            </button>
-          ))}
+          {/* Language is always one tap away. */}
+          <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 sm:-mx-10 sm:px-10" data-testid="template-languages">
+            <span className="shrink-0 text-xs text-stone-500">Language</span>
+            {[{ id: "all", native: "All" }, ...LANGUAGES].map((l) => (
+              <button key={l.id} onClick={() => setLang(l.id)} className={soft(lang === l.id)} data-testid={`template-lang-${l.id}`}>{l.native}</button>
+            ))}
+          </div>
         </div>
 
-        {/* Style chips + search */}
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {styles.length > 1 &&
-              ["", ...styles].map((s) => (
-                <button
-                  key={s || "any"}
-                  onClick={() => setStyle(s)}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs smooth ${
-                    style.toLowerCase() === (s || "").toLowerCase() ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
-                  }`}
-                  data-testid={`template-style-${s || "any"}`}
-                >
-                  {s || "Any style"}
-                </button>
-              ))}
-          </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search templates (e.g. Nikah, kolam)"
-              className="rounded-full pl-9 pr-9"
-              data-testid="template-search"
-            />
-            {query && (
-              <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700" aria-label="Clear search">
-                <X className="h-4 w-4" />
+        {/* More filters: open on desktop, behind "Filters" on phones. */}
+        <div className={`${showFilters ? "block" : "hidden"} mt-3 space-y-2.5 rounded-2xl border border-stone-200 bg-white p-3 lg:block lg:border-0 lg:bg-transparent lg:p-0`} data-testid="template-more-filters">
+          <FilterRow label="Style">
+            {[{ id: "all", label: "Any" }, ...DESIGN_STYLES].map((s) => (
+              <button key={s.id} onClick={() => setDesign(s.id)} className={soft(design === s.id)} data-testid={`template-design-${s.id}`}>
+                {s.swatch && <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: s.swatch }} />}{s.label}
               </button>
-            )}
-          </div>
+            ))}
+          </FilterRow>
+          {occasions.length > 0 && (
+            <FilterRow label="Function" testid="template-occasions">
+              {[{ id: "all", label: "All" }, ...occasions].map((o) => (
+                <button key={o.id} onClick={() => setOccasion(o.id)} className={soft(occasion === o.id)} data-testid={`template-occasion-${o.id}`}>{o.label}</button>
+              ))}
+            </FilterRow>
+          )}
+          {traditions.length > 0 && (
+            <FilterRow label="Tradition">
+              {["", ...traditions].map((s) => (
+                <button key={s || "any"} onClick={() => setTradition(s)} className={soft(tradition.toLowerCase() === s.toLowerCase())} data-testid={`template-style-${s || "any"}`}>{s || "Any"}</button>
+              ))}
+            </FilterRow>
+          )}
+          {cat !== "premium" && (
+            <FilterRow label="Price">
+              {[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "premium", label: "Premium" }].map((o) => (
+                <button key={o.id} onClick={() => setPrice(o.id)} className={soft(price === o.id)} data-testid={`template-price-${o.id}`}>{o.id === "premium" && <Crown className="mr-1 inline h-3.5 w-3.5 -translate-y-px" />}{o.label}</button>
+              ))}
+            </FilterRow>
+          )}
+        </div>
+
+        {/* Result count and active filters */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm" data-testid="template-results">
+          <span className="font-medium text-stone-800" data-testid="template-count">{filtered.length} {filtered.length === 1 ? "design" : "designs"}</span>
+          {active.map((a) => (
+            <button key={a.k} onClick={a.clear} className="flex items-center gap-1 rounded-full bg-stone-200/70 px-2.5 py-1 text-xs text-stone-700 hover:bg-stone-300/70" aria-label={`Remove filter ${a.label}`}>
+              {a.label} <X className="h-3 w-3" />
+            </button>
+          ))}
+          {active.length > 1 && <button onClick={clearAll} className="text-xs text-stone-500 underline hover:text-stone-800" data-testid="template-clear">Clear all</button>}
         </div>
 
         {filtered.length === 0 && (
-          <div className="mt-12 rounded-2xl border border-dashed border-stone-300 p-10 text-center text-sm text-stone-600">
-            No templates match. <button className="underline hover:text-[#D97757]" onClick={() => { setQuery(""); setStyle(""); setLang("all"); setOccasion("all"); setCollection("all"); setLook("all"); }}>Clear filters</button> or{" "}
-            <button className="underline hover:text-[#D97757]" onClick={() => startBlank(tab === "all" || tab === "premium" ? "wedding" : tab)}>start blank</button>.
+          <div className="mt-8 rounded-2xl border border-dashed border-stone-300 p-10 text-center text-sm text-stone-600">
+            No templates match. <button className="underline hover:text-[#D97757]" onClick={clearAll}>Clear filters</button> or{" "}
+            <button className="underline hover:text-[#D97757]" onClick={() => startBlank(cat === "all" || cat === "premium" ? "wedding" : cat)}>start blank</button>.
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4" data-testid="template-grid">
           {filtered.map((tpl) => (
-            <div
-              key={tpl.id}
-              className="fade-up group overflow-hidden rounded-2xl border border-stone-200 bg-white smooth hover-lift"
-              data-testid={`template-card-${tpl.id}`}
-            >
-              {tpl.premium ? <PremiumCardPreview tpl={tpl} /> : tpl.collection ? (
-                // Layout templates: show the real card, since the layout is the point.
-                <div className="relative aspect-[3/4] overflow-hidden bg-stone-100" data-testid={`template-live-${tpl.id}`}>
-                  <ScaledBox width={600} height={800}>
-                    <InviteCanvas data={{ ...tpl.data, event_type: tpl.event_type }} />
-                  </ScaledBox>
-                </div>
-              ) : (
-              <div className="relative aspect-[3/4] overflow-hidden">
-                <img
-                  src={tpl.preview}
-                  alt={tpl.name}
-                  className="h-full w-full object-cover smooth group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-black/30" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-white">
-                  {tpl.data.photos?.[0] && (
-                    <img
-                      src={tpl.data.photos[0].url}
-                      alt=""
-                      className="mb-4 h-32 w-24 object-cover object-top"
-                      style={{
-                        borderRadius: "50% 50% 4px 4px / 38% 38% 4px 4px",
-                        border: `3px solid ${tpl.data.accent_color}`,
-                      }}
-                    />
-                  )}
-                  {/* Indian scripts: no wide tracking or capitals (they split joined letters). */}
-                  <div
-                    className={hasIndicScript(tpl.data.hosts) ? "text-xs" : "text-[10px]"}
-                    style={{
-                      letterSpacing: hasIndicScript(tpl.data.hosts) ? "0.02em" : "0.42em",
-                      color: tpl.data.accent_color,
-                      fontFamily: withIndicFallback(tpl.data.body_font, false),
-                    }}
-                  >
-                    {hasIndicScript(tpl.data.hosts) ? tpl.data.hosts : tpl.data.hosts?.toUpperCase()}
-                  </div>
-                  <h3
-                    className={`mt-3 text-4xl ${hasIndicScript(tpl.data.title) ? "leading-snug" : "leading-tight"}`}
-                    style={{ fontFamily: withIndicFallback(tpl.data.heading_font), fontWeight: 400 }}
-                  >
-                    {tpl.data.title}
-                  </h3>
-                  <p
-                    className={`mt-2 text-xs opacity-80 ${hasIndicScript(tpl.data.subtitle) ? "" : "italic"}`}
-                    style={{ fontFamily: withIndicFallback(tpl.data.body_font, false) }}
-                  >
-                    {tpl.data.subtitle}
-                  </p>
-                </div>
-              </div>
-              )}
-              <div className="flex items-center justify-between p-5">
-                <div>
-                  <div className="chip-label">
-                    {EVENT_TYPES.find((e) => e.id === tpl.event_type)?.label}
-                    {OCCASIONS[tpl.event_type] && occasionOf(tpl) !== "wedding"
-                      ? ` · ${OCCASIONS[tpl.event_type].find((o) => o.id === occasionOf(tpl))?.label}` : ""}
-                    {tpl.style ? ` · ${tpl.style}` : ""}
-                    {tpl.look ? ` · ${LOOKS.find((l) => l.id === tpl.look)?.label}` : ""}
-                    {tpl.language && tpl.language !== "en" && (
-                      <span style={{ letterSpacing: "normal", textTransform: "none" }}>
-                        {" · "}{LANGUAGES.find((l) => l.id === tpl.language)?.native}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className="font-display text-xl"
-                    style={hasIndicScript(tpl.name) ? { fontFamily: withIndicFallback(tpl.data.heading_font), letterSpacing: "normal" } : undefined}
-                  >
-                    {tpl.name}
-                  </div>
-                </div>
-                <Button
-                  onClick={() => startFrom(tpl)}
-                  disabled={creating === tpl.id}
-                  className="rounded-full bg-[#1A1A1A] px-5 text-white hover:bg-[#D97757]"
-                  data-testid={`template-use-${tpl.id}`}
-                >
-                  {creating === tpl.id ? "Creating…" : "Use"}
-                </Button>
-              </div>
-            </div>
+            <TemplateCard key={tpl.id} tpl={tpl} creating={creating === tpl.id} onUse={() => startFrom(tpl)} onPreview={() => setPreviewId(tpl.id)} />
           ))}
+        </div>
+      </div>
+
+      {previewIndex >= 0 && (
+        <TemplatePreview
+          tpl={filtered[previewIndex]}
+          index={previewIndex}
+          total={filtered.length}
+          onClose={() => setPreviewId(null)}
+          onPrev={() => setPreviewId(filtered[(previewIndex - 1 + filtered.length) % filtered.length].id)}
+          onNext={() => setPreviewId(filtered[(previewIndex + 1) % filtered.length].id)}
+          onUse={() => startFrom(filtered[previewIndex])}
+          creating={creating === previewId}
+          meta={metaOf(filtered[previewIndex])}
+        />
+      )}
+    </div>
+  );
+}
+
+function FilterRow({ label, children, testid }) {
+  return (
+    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible" data-testid={testid}>
+      <span className="w-16 shrink-0 text-xs text-stone-500">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+export const metaOf = (t) => [t.premium ? "Wedding website" : eventLabel(t), fnLabel(t) && occasionOf(t) !== "wedding" ? fnLabel(t) : "", styleLabel(t.designStyle || designStyleOf(t))].filter(Boolean).join(" · ");
+
+// The design itself, drawn the same way for every card: free cards show the
+// real invitation; premium ones show the website's opening card.
+export function TemplateThumb({ tpl }) {
+  return tpl.premium ? (
+    <ScaledBox width={300} height={400}><div style={{ width: 300 }}><PremiumCardPreview tpl={tpl} badge={false} /></div></ScaledBox>
+  ) : (
+    <ScaledBox width={600} height={800}><InviteCanvas data={{ ...tpl.data, event_type: tpl.event_type }} /></ScaledBox>
+  );
+}
+
+// Draws the preview only once the card is near the screen.
+function LazyThumb({ tpl }) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (seen) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: "400px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [seen]);
+  return <div ref={ref} className="absolute inset-0">{seen && <TemplateThumb tpl={tpl} />}</div>;
+}
+
+function TemplateCard({ tpl, creating, onUse, onPreview }) {
+  const indic = hasIndicScript(tpl.name);
+  const langName = tpl.language && tpl.language !== "en" ? LANGUAGES.find((l) => l.id === tpl.language)?.native : "";
+  return (
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white smooth hover:shadow-lg" data-testid={`template-card-${tpl.id}`}>
+      <button type="button" onClick={onPreview} className="relative block aspect-[3/4] w-full overflow-hidden bg-stone-100 text-left" aria-label={`Preview ${tpl.name}`} data-testid={`template-preview-${tpl.id}`}>
+        <LazyThumb tpl={tpl} />
+        {tpl.premium ? (
+          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#1A1A1A] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#F2D488]" data-testid="badge-premium"><Crown className="h-3 w-3" /> Premium</span>
+        ) : (
+          <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-emerald-700 shadow-sm" data-testid="badge-free">Free</span>
+        )}
+        {langName && <span className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[11px] text-stone-700 shadow-sm">{langName}</span>}
+        <span className="absolute inset-x-0 bottom-0 hidden translate-y-full items-center justify-center gap-1.5 bg-black/55 py-2.5 text-xs font-medium text-white smooth group-hover:translate-y-0 sm:flex"><Eye className="h-4 w-4" /> Preview</span>
+      </button>
+      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:p-3.5">
+        <div className="min-w-0">
+          <div className="truncate font-display text-[17px] leading-tight sm:text-lg" style={indic ? { fontFamily: withIndicFallback(tpl.data.heading_font), letterSpacing: "normal" } : undefined} title={tpl.name}>{tpl.name.split("·")[0].trim()}</div>
+          <div className="mt-0.5 truncate text-[11px] text-stone-500">{metaOf(tpl)}</div>
+        </div>
+        <div className="mt-auto flex gap-1.5">
+          <button type="button" onClick={onPreview} className="flex h-8 flex-1 items-center justify-center gap-1 rounded-full border border-stone-200 text-xs text-stone-700 hover:border-stone-400 sm:hidden" data-testid={`template-look-${tpl.id}`}><Eye className="h-3.5 w-3.5" /> View</button>
+          <Button onClick={onUse} disabled={creating} className="h-8 flex-1 rounded-full bg-[#1A1A1A] px-4 text-xs text-white hover:bg-[#D97757]" data-testid={`template-use-${tpl.id}`}>
+            {creating ? "Creating…" : "Use"}
+          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-// A labelled row of filter chips with an "All" option.
-function ChipRow({ label, items, value, onChange, testid }) {
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-2" data-testid={testid}>
-      <span className="mr-1 text-xs text-stone-500">{label}</span>
-      {[{ id: "all", label: "All" }, ...items].map((o) => (
-        <button
-          key={o.id}
-          onClick={() => onChange(o.id)}
-          className={`rounded-full border px-3.5 py-1.5 text-sm smooth ${
-            value === o.id ? "border-[#D97757] bg-[#FBEEE1] text-[#B85C3E]" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400"
-          }`}
-          data-testid={`${testid}-${o.id}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Mock of the premium site's sealed-envelope opening, in the template's theme.
-export function PremiumCardPreview({ tpl }) {
+export function PremiumCardPreview({ tpl, badge = true }) {
   const t = themeOf(tpl.theme);
   const w = tpl.data.website || {};
   const first = firstName;
@@ -446,9 +411,11 @@ export function PremiumCardPreview({ tpl }) {
           <span className="text-xs italic" style={{ color: t.primary }}>tap the seal to open</span>
         </div>
       </div>
-      <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-[#1A1A1A] px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] text-[#F2D488]">
-        <Crown className="h-3 w-3" /> Premium
-      </span>
+      {badge && (
+        <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-[#1A1A1A] px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] text-[#F2D488]">
+          <Crown className="h-3 w-3" /> Premium
+        </span>
+      )}
     </div>
   );
 }

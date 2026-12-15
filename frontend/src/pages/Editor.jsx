@@ -39,7 +39,9 @@ import jsPDF from "jspdf";
 import {
   Sparkles, Download, Save, Share2, Loader2, Wand2, Trash2, Upload,
   Users, Music, Eye, RotateCcw, ArrowLeft, Image as ImageIcon, Clapperboard,
+  Undo2, Redo2, CalendarDays, Clock,
 } from "lucide-react";
+import useUndo from "@/lib/useUndo";
 
 const DEBOUNCE = 500;
 
@@ -183,6 +185,7 @@ export default function Editor() {
   // Bumping this remounts the premium preview so the sealed envelope shows again.
   const [previewKey, setPreviewKey] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
+  const { undo, redo, canUndo, canRedo } = useUndo(data, setData, id);
 
   const save = async (announce = true) => {
     if (!data) return;
@@ -423,14 +426,15 @@ export default function Editor() {
   }
 
   const isPremium = data.layout === "premium";
+  const jump = (elId) => document.getElementById(elId)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <div className="min-h-screen bg-[#FAF9F6]">
       <Nav />
 
-      <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-8 px-4 py-6 sm:px-10 sm:py-10 lg:grid-cols-[460px_1fr]">
+      <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-8 px-4 py-6 pb-24 sm:px-10 sm:py-10 sm:pb-24 lg:grid-cols-[460px_1fr] lg:pb-10">
         {/* LEFT — controls */}
-        <aside className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6" data-testid="editor-controls">
+        <aside id="editor-controls-top" className="min-w-0 scroll-mt-4 rounded-2xl border border-stone-200 bg-white p-4 pb-20 sm:p-6 lg:pb-6" data-testid="editor-controls">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <Link to={isDraft ? "/templates" : "/dashboard"} className="mb-2 inline-flex items-center gap-1 text-xs text-stone-500 hover:text-[#D97757]" data-testid="editor-back-btn">
@@ -439,8 +443,18 @@ export default function Editor() {
               <span className="chip-label block">Editor</span>
               <div className="font-display text-2xl truncate max-w-[280px]">{data.title || "Untitled"}</div>
             </div>
-            <div className="text-right text-xs text-stone-500">
-              {isDraft ? "Draft · saved in this browser" : saving ? "Saving…" : "Auto-saved"}
+            <div className="flex flex-col items-end gap-2">
+              <div className="flex gap-1" data-testid="editor-history">
+                <Button type="button" variant="outline" size="sm" className="h-9 rounded-full px-3" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" data-testid="editor-undo">
+                  <Undo2 className="h-4 w-4" /><span className="ml-1 hidden sm:inline">Undo</span>
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-9 rounded-full px-3" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)" aria-label="Redo" data-testid="editor-redo">
+                  <Redo2 className="h-4 w-4" /><span className="ml-1 hidden sm:inline">Redo</span>
+                </Button>
+              </div>
+              <div className="text-right text-xs text-stone-500">
+                {isDraft ? "Draft · saved in this browser" : saving ? "Saving…" : "Auto-saved"}
+              </div>
             </div>
           </div>
 
@@ -461,6 +475,24 @@ export default function Editor() {
             {/* Content */}
             <TabsContent value="content" className="mt-6 space-y-4">
               <TabHint>Type below and the card updates as you go. Leave a line empty to hide it.</TabHint>
+              <div className="space-y-4 rounded-xl border border-[#F0D9C9] bg-[#FFF8F2] p-4" data-testid="editor-essentials">
+                <div className="chip-label">The essentials</div>
+                <Field label="Names / title"><Input value={data.title} onChange={(e) => set({ title: e.target.value })} placeholder="Priya & Rahul" data-testid="input-title" /></Field>
+                <div className="grid grid-cols-[1fr_auto] gap-2">
+                  <Field label="Date"><Input value={data.date_text} onChange={(e) => set({ date_text: e.target.value })} data-testid="input-date" /></Field>
+                  <PickButton type="date" label="Pick a date" icon={<CalendarDays className="h-4 w-4" />} onPick={(v) => set({ date_text: niceDate(v) })} testid="pick-date" />
+                </div>
+                <div className="grid grid-cols-[1fr_auto] gap-2">
+                  <Field label="Time"><Input value={data.time_text} onChange={(e) => set({ time_text: e.target.value })} data-testid="input-time" /></Field>
+                  <PickButton type="time" label="Pick a time" icon={<Clock className="h-4 w-4" />} onPick={(v) => set({ time_text: niceTime(v) })} testid="pick-time" />
+                </div>
+                <Field label="Venue"><Input value={data.venue} onChange={(e) => set({ venue: e.target.value })} placeholder="Hall name, city" data-testid="input-venue" /></Field>
+              </div>
+              <Field label="Subtitle"><Input value={data.subtitle} onChange={(e) => set({ subtitle: e.target.value })} data-testid="input-subtitle" /></Field>
+              <Field label="Top line (e.g. Together with their families)"><Input value={data.hosts} onChange={(e) => set({ hosts: e.target.value })} data-testid="input-hosts" /></Field>
+              <Field label="Message"><Textarea rows={3} value={data.message} onChange={(e) => set({ message: e.target.value })} data-testid="input-message" /></Field>
+              <Field label="Bottom line (RSVP / contact)"><Input value={data.rsvp} onChange={(e) => set({ rsvp: e.target.value })} data-testid="input-rsvp" /></Field>
+              <div className="chip-label pt-2">Event settings</div>
               <Field label="Event type">
                 <Select value={data.event_type} onValueChange={(v) => set({ event_type: v, occasion: OCCASIONS[v]?.[0]?.id || "" })}>
                   <SelectTrigger data-testid="input-event-type"><SelectValue /></SelectTrigger>
@@ -493,17 +525,6 @@ export default function Editor() {
                 </Select>
                 <p className="mt-1 text-xs text-stone-500">Sets fonts for that script, and the language AI writes in.</p>
               </Field>
-              <Field label="Title"><Input value={data.title} onChange={(e) => set({ title: e.target.value })} data-testid="input-title" /></Field>
-              <Field label="Subtitle"><Input value={data.subtitle} onChange={(e) => set({ subtitle: e.target.value })} data-testid="input-subtitle" /></Field>
-              <Field label="Top line (e.g. Together with their families)"><Input value={data.hosts} onChange={(e) => set({ hosts: e.target.value })} data-testid="input-hosts" /></Field>
-              <Field label="Message"><Textarea rows={3} value={data.message} onChange={(e) => set({ message: e.target.value })} data-testid="input-message" /></Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Date"><Input value={data.date_text} onChange={(e) => set({ date_text: e.target.value })} data-testid="input-date" /></Field>
-                <Field label="Time"><Input value={data.time_text} onChange={(e) => set({ time_text: e.target.value })} data-testid="input-time" /></Field>
-              </div>
-              <Field label="Venue"><Input value={data.venue} onChange={(e) => set({ venue: e.target.value })} data-testid="input-venue" /></Field>
-              <Field label="Bottom line (RSVP / contact)"><Input value={data.rsvp} onChange={(e) => set({ rsvp: e.target.value })} data-testid="input-rsvp" /></Field>
-
               <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
                 <div className="chip-label mb-2 flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Guests & RSVP</div>
                 <p className="text-xs text-stone-600 mb-3">Manage guest list, send invites and view analytics on a dedicated page.</p>
@@ -518,6 +539,34 @@ export default function Editor() {
             {/* Design */}
             <TabsContent value="design" className="mt-6 space-y-5">
               <TabHint>Layout, fonts, colours, and where the text sits on the card.</TabHint>
+              <Field label="Font pairing">
+                <div className="grid grid-cols-2 gap-2" data-testid="font-pairs">
+                  {FONT_PAIRS.map((f) => {
+                    const on = data.heading_font === f.heading && data.body_font === f.body;
+                    return (
+                      <button key={f.id} type="button" onClick={() => set({ heading_font: f.heading, body_font: f.body })}
+                        className={`rounded-lg border-2 px-3 py-2 text-left ${on ? "border-[#1A1A1A] bg-stone-50" : "border-stone-200 hover:border-stone-400"}`} data-testid={`font-pair-${f.id}`}>
+                        <div className="truncate text-xl leading-tight" style={{ fontFamily: f.heading }}>{f.sample}</div>
+                        <div className="text-[11px] text-stone-500" style={{ fontFamily: f.body }}>{f.label}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+              <Field label="Colours">
+                <div className="flex flex-wrap gap-2" data-testid="palettes">
+                  {PALETTES.map((p) => {
+                    const on = data.accent_color === p.accent && data.text_color === p.text;
+                    return (
+                      <button key={p.id} type="button" onClick={() => set({ accent_color: p.accent, text_color: p.text })} title={p.label} aria-label={`Colours: ${p.label}`}
+                        className={`flex h-9 items-center gap-1 rounded-full border-2 px-1.5 ${on ? "border-[#1A1A1A]" : "border-stone-200 hover:border-stone-400"}`} data-testid={`palette-${p.id}`}>
+                        <span className="h-5 w-5 rounded-full" style={{ background: p.accent }} />
+                        <span className="h-5 w-5 rounded-full border border-stone-200" style={{ background: p.text }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
               <Field label="Layout">
                 <Select value={data.card_style || "classic"} onValueChange={(v) => set({ card_style: v })}>
                   <SelectTrigger data-testid="input-card-style"><SelectValue /></SelectTrigger>
@@ -778,7 +827,7 @@ export default function Editor() {
         </aside>
 
         {/* RIGHT — preview */}
-        <main className="flex flex-col items-center">
+        <main id="editor-preview" className="flex scroll-mt-4 flex-col items-center">
           <div className="mb-6 flex w-full flex-wrap items-center justify-between gap-2">
             <span className="chip-label">{isPremium ? "Live preview · phone view" : "Live preview · click a photo to select"}</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -877,6 +926,62 @@ export default function Editor() {
         onReel={storyVideoSupported() ? exportReel : undefined}
         reelBusy={reelProgress !== null}
       />
+      {/* Phones: undo/redo and a jump between the controls and the card. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-2 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur lg:hidden" data-testid="editor-mobile-bar">
+        <div className="flex gap-1">
+          <Button type="button" variant="outline" size="sm" className="h-10 rounded-full px-3" onClick={undo} disabled={!canUndo} aria-label="Undo"><Undo2 className="h-4 w-4" /></Button>
+          <Button type="button" variant="outline" size="sm" className="h-10 rounded-full px-3" onClick={redo} disabled={!canRedo} aria-label="Redo"><Redo2 className="h-4 w-4" /></Button>
+        </div>
+        <div className="flex gap-1.5">
+          <Button type="button" variant="outline" size="sm" className="h-10 rounded-full" onClick={() => jump("editor-controls-top")} data-testid="editor-jump-edit">Edit</Button>
+          <Button type="button" size="sm" className="h-10 rounded-full bg-[#1A1A1A] text-white" onClick={() => jump("editor-preview")} data-testid="editor-jump-card"><Eye className="mr-1.5 h-4 w-4" /> See card</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// One-tap looks for the Design tab.
+const FONT_PAIRS = [
+  { id: "classic", label: "Classic", sample: "Priya & Rahul", heading: "'Cormorant Garamond', serif", body: "'Outfit', sans-serif" },
+  { id: "royal", label: "Royal", sample: "PRIYA & RAHUL", heading: "'Cinzel', serif", body: "'Cormorant Garamond', serif" },
+  { id: "script", label: "Romantic", sample: "Priya & Rahul", heading: "'Great Vibes', cursive", body: "'Cormorant Garamond', serif" },
+  { id: "modern", label: "Modern", sample: "Priya & Rahul", heading: "'Playfair Display', serif", body: "'Outfit', sans-serif" },
+  { id: "couture", label: "Couture", sample: "Priya & Rahul", heading: "'Bodoni Moda', serif", body: "'Outfit', sans-serif" },
+  { id: "fashion", label: "Minimal", sample: "Priya & Rahul", heading: "'Italiana', serif", body: "'Outfit', sans-serif" },
+];
+const PALETTES = [
+  { id: "gold", label: "Gold on ivory", accent: "#B8862E", text: "#3A2A1E" },
+  { id: "maroon", label: "Maroon & gold", accent: "#C9A23F", text: "#5A0F1E" },
+  { id: "rose", label: "Rose", accent: "#C2185B", text: "#4A1A2C" },
+  { id: "emerald", label: "Emerald", accent: "#0F766E", text: "#11302B" },
+  { id: "navy", label: "Navy & gold", accent: "#C9A23F", text: "#1F2D52" },
+  { id: "white", label: "White on photo", accent: "#F3DC9B", text: "#FFFFFF" },
+  { id: "ink", label: "Black & white", accent: "#1A1A1A", text: "#1A1A1A" },
+];
+
+// "2027-06-12" -> "Saturday, 12 June 2027"; "16:30" -> "4:30 PM"
+function niceDate(v) {
+  const [y, m, d] = (v || "").split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const dt = new Date(y, m - 1, d);
+  return `${dt.toLocaleDateString("en-GB", { weekday: "long" })}, ${d} ${dt.toLocaleDateString("en-GB", { month: "long" })} ${y}`;
+}
+function niceTime(v) {
+  const [h, min] = (v || "").split(":").map(Number);
+  if (Number.isNaN(h)) return "";
+  return `${((h + 11) % 12) + 1}:${String(min || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+// A calendar / clock button that opens the browser's own picker.
+function PickButton({ type, label, icon, onPick, testid }) {
+  const ref = useRef(null);
+  return (
+    <div className="flex flex-col justify-end">
+      <Button type="button" variant="outline" className="h-10 rounded-lg px-3" title={label} aria-label={label}
+        onClick={() => { const el = ref.current; try { el.showPicker(); } catch { el.focus(); el.click(); } }} data-testid={testid}>
+        {icon}
+      </Button>
+      <input ref={ref} type={type} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => e.target.value && onPick(e.target.value)} data-testid={`${testid}-input`} />
     </div>
   );
 }

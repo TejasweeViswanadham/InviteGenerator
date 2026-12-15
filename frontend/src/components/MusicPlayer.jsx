@@ -35,7 +35,7 @@ export default function MusicPlayer({ src, label = "Playing", autoPlay = true })
 
   return (
     <div
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full border border-stone-200 bg-white/90 px-3 py-2 shadow-lg backdrop-blur smooth"
+      className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-stone-200 bg-white/90 px-3 py-2 shadow-lg backdrop-blur smooth"
       data-testid="music-player"
     >
       <audio ref={audioRef} src={src} preload="auto" data-testid="music-audio" />

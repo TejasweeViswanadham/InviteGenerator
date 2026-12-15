@@ -111,14 +111,14 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
         {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} shape={site.scratch_style === "hearts" ? "heart" : "coin"} />}
         <StoryC w={w} revealAll={embedded} />
         {SigBefore && <SigBefore w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
-        <EventsC w={w} revealAll={embedded} embedded={embedded} Head={Head} />
+        <div id="ps-events" className="scroll-mt-4"><EventsC w={w} revealAll={embedded} embedded={embedded} Head={Head} /></div>
         {SigAfter && <SigAfter w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
         <Wardrobe w={w} Head={Head} />
-        <VenueC v={w.venue || {}} embedded={embedded} Head={Head} />
+        <div id="ps-venue" className="scroll-mt-4"><VenueC v={w.venue || {}} embedded={embedded} Head={Head} /></div>
         <CountdownC w={w} title={data.title} shareLink={shareLink} />
         <GalleryC images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
-        {SigRsvp ? <SigRsvp w={w} rsvpSlot={rsvpSlot} guestName={greeting ? guestName : ""} /> : rsvpSlot && <section id="ps-rsvp" className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
+        {SigRsvp ? <div id="ps-rsvp"><SigRsvp w={w} rsvpSlot={rsvpSlot} guestName={greeting ? guestName : ""} /></div> : rsvpSlot && <section id="ps-rsvp" className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
         <Hashtag w={w} Head={Head} />
         {site.blessings_wall !== false && (SigWall
           ? <SigWall w={w} shareId={shareId} embedded={embedded} guestName={guestName} />
@@ -127,6 +127,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
       </main>
 
       {design.replyPill && rsvpSlot && !embedded && !introShowing && <ReplyPill />}
+      {!design.replyPill && !embedded && !introShowing && <QuickNav w={w} rsvp={!!rsvpSlot} />}
 
       {lightbox && (
         <div className={`${pos} inset-0 z-[60] flex items-center justify-center bg-black/85 p-4`} onClick={() => setLightbox(null)}>
@@ -143,7 +144,7 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
           {opened && (
             <button
               onClick={toggleMute}
-              className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-4 py-2 text-xs shadow-lg"
+              className={`fixed right-4 z-50 flex items-center gap-2 rounded-full px-4 py-2 text-xs shadow-lg ${design.replyPill ? "bottom-20" : "bottom-[76px]"}`}
               style={{ background: "var(--p)", color: "var(--gl)", fontFamily: "'Outfit', sans-serif" }}
               data-testid="premium-music-toggle"
             >
@@ -274,9 +275,39 @@ function ReplyPill() {
   );
 }
 
+// A small bar at the bottom of the guest page: Schedule · Venue · RSVP, so
+// guests never have to hunt for the essentials.
+function QuickNav({ w, rsvp }) {
+  const v = w.venue || {};
+  const hasEvents = (w.events || []).some((e) => e.name);
+  const hasVenue = Boolean(v.name || v.address);
+  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const items = [
+    hasEvents && { id: "ps-events", label: "Schedule", icon: "🗓" },
+    hasVenue && { id: "ps-venue", label: "Venue", icon: "📍" },
+    rsvp && { id: "ps-rsvp", label: "RSVP", icon: "✉", main: true },
+  ].filter(Boolean);
+  if (items.length < 2) return null;
+  return (
+    <nav className="ps-quicknav" aria-label="Jump to" data-testid="quick-nav">
+      {items.map((it) => (
+        <button key={it.id} type="button" onClick={() => go(it.id)} className={it.main ? "ps-qn-main" : ""} data-testid={`quick-${it.id.replace("ps-", "")}`}>
+          <span aria-hidden>{it.icon}</span> {it.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 // "clip" hides sideways overflow without turning the page into its own scroll
 // box, so sticky sections (the mandap walk) still work; "hidden" is the fallback.
-const ROOT_CSS = ".ps-root{ overflow-x:hidden; overflow-x:clip; }";
+const ROOT_CSS = `.ps-root{ overflow-x:hidden; overflow-x:clip; }
+.ps-quicknav{ position:fixed; z-index:45; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:999px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.22); border:1px solid color-mix(in srgb, var(--g) 35%, transparent); font-family:'Outfit', sans-serif; }
+.ps-quicknav button{ padding:9px 14px; border-radius:999px; font-size:13px; color:var(--ink); white-space:nowrap; }
+.ps-quicknav .ps-qn-main{ background:var(--p); color:var(--gl); padding-left:18px; padding-right:18px; }
+.ps-root main{ padding-bottom:6.5rem; }`;
 
 function Events({ w, revealAll }) {
   const events = (w.events || []).filter((e) => e.name);

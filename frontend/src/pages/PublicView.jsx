@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
+import { CalendarDays, Clock, MapPin, Navigation } from "lucide-react";
 
 export default function PublicView() {
   const { shareId } = useParams();
@@ -71,7 +72,7 @@ export default function PublicView() {
   }
 
   const rsvpBlock = (
-    <div className="mt-16 w-full max-w-md rounded-2xl border border-stone-200 bg-white p-8" data-testid="rsvp-block">
+    <div id="rsvp" className="mt-16 w-full max-w-md scroll-mt-6 rounded-2xl border border-stone-200 bg-white p-8" data-testid="rsvp-block">
       <div className="text-center">
         <span className="chip-label">Kindly reply</span>
         <h2 className="font-display mt-2 text-3xl">Will you join us?</h2>
@@ -172,6 +173,8 @@ export default function PublicView() {
           )}
         </div>
 
+        <EventDetails data={data} />
+
         {data.video_url && (
           <div className="mt-12 w-full max-w-md">
             <div className="chip-label mb-3 text-center">Video invitation</div>
@@ -191,9 +194,62 @@ export default function PublicView() {
         {rsvpBlock}
 
         <CreateYourOwn eventType={data.event_type} />
-        <p className="mt-6 text-xs text-stone-500">Made with <Link to="/" className="underline hover:text-[#D97757]">InviteCraft</Link></p>
+        <p className="mt-6 pb-20 text-xs text-stone-500">Made with <Link to="/" className="underline hover:text-[#D97757]">InviteCraft</Link></p>
       </div>
+      <GuestBar data={data} />
     </div>
+  );
+}
+
+const mapsLink = (venue) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
+
+// The when and where in plain text under the card, with directions one tap
+// away (the card itself is a picture, so guests can't tap or copy from it).
+function EventDetails({ data }) {
+  const venue = (data.venue || "").trim();
+  if (!data.date_text && !data.time_text && !venue) return null;
+  const accent = data.accent_color || "#D97757";
+  return (
+    <section id="details" className="mt-10 w-full max-w-md scroll-mt-6 rounded-2xl border border-stone-200 bg-white p-6" data-testid="event-details">
+      <div className="chip-label text-center">The details</div>
+      <div className="mt-4 space-y-4">
+        {(data.date_text || data.time_text) && (
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 rounded-full p-2" style={{ background: `${accent}1f`, color: accent }}><CalendarDays className="h-4 w-4" /></span>
+            <div>
+              <div className="text-xs uppercase tracking-[0.18em] text-stone-500">When</div>
+              <div className="font-display text-xl leading-snug" data-testid="details-date">{data.date_text}</div>
+              {data.time_text && <div className="mt-0.5 flex items-center gap-1.5 text-sm text-stone-600"><Clock className="h-3.5 w-3.5" /> {data.time_text}</div>}
+            </div>
+          </div>
+        )}
+        {venue && (
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 rounded-full p-2" style={{ background: `${accent}1f`, color: accent }}><MapPin className="h-4 w-4" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs uppercase tracking-[0.18em] text-stone-500">Where</div>
+              <div className="font-display text-xl leading-snug" data-testid="details-venue">{venue}</div>
+              <a href={mapsLink(venue)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm text-white" style={{ background: accent }} data-testid="details-directions">
+                <Navigation className="h-4 w-4" /> Get directions
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Always-visible bar on the guest page: Details · Directions · RSVP.
+function GuestBar({ data }) {
+  const venue = (data.venue || "").trim();
+  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <nav className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-1 rounded-full border border-stone-200 bg-white/95 p-1.5 shadow-xl backdrop-blur" aria-label="Jump to" data-testid="guest-bar">
+      <button type="button" onClick={() => go("details")} className="rounded-full px-3.5 py-2 text-sm text-stone-700 hover:bg-stone-100" data-testid="guest-bar-details">Details</button>
+      {venue && <a href={mapsLink(venue)} target="_blank" rel="noreferrer" className="rounded-full px-3.5 py-2 text-sm text-stone-700 hover:bg-stone-100" data-testid="guest-bar-map">Directions</a>}
+      <button type="button" onClick={() => go("rsvp")} className="rounded-full bg-[#1A1A1A] px-5 py-2 text-sm text-white" data-testid="guest-bar-rsvp">RSVP</button>
+    </nav>
   );
 }
 
