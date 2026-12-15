@@ -30,11 +30,11 @@ const dateCity = (w) => [w.date_label, w.city].filter(Boolean).join(" · ");
 // Colour stories for the "blow the glitter" stage. Each sets the curtain,
 // the glitter, the spotlight and the glowing dance-floor ring.
 export const GLITTER_PALETTES = [
-  { id: "ruby", label: "Ruby & gold", curtain: "#8E0F24", deep: "#2A0509", text: "#F6E3B4", glitter: ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF6F8E", "#C2185B"], light: "255,226,190", ring: "255,110,150" },
-  { id: "champagne", label: "Champagne gold", curtain: "#7A6235", deep: "#140F07", text: "#F7EBCB", glitter: ["#FFF4D6", "#F3D48C", "#FFFFFF", "#D8B26A", "#FFE7A3"], light: "255,240,205", ring: "255,214,140" },
-  { id: "blush", label: "Blush & rose gold", curtain: "#B0566B", deep: "#2A0E16", text: "#FFE4EC", glitter: ["#FFE4EC", "#F7B6C8", "#FFFFFF", "#E8B4A0", "#FF8FB1"], light: "255,224,234", ring: "255,150,190" },
-  { id: "sapphire", label: "Sapphire & silver", curtain: "#1F3A7A", deep: "#060C20", text: "#E8F0FF", glitter: ["#E8F0FF", "#B8C8EE", "#FFFFFF", "#7FA6FF", "#D6E2FF"], light: "220,232,255", ring: "140,180,255" },
-  { id: "emerald", label: "Emerald & gold", curtain: "#0F5132", deep: "#04140D", text: "#F3E7C4", glitter: ["#FFF4D6", "#E9C46A", "#FFFFFF", "#5FD39A", "#B8F0D0"], light: "235,245,215", ring: "120,230,170" },
+  { id: "ruby", gown: "#FFC9D9", label: "Ruby & gold", curtain: "#8E0F24", deep: "#2A0509", text: "#F6E3B4", glitter: ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF6F8E", "#C2185B"], light: "255,226,190", ring: "255,110,150" },
+  { id: "champagne", gown: "#FBE3B2", label: "Champagne gold", curtain: "#7A6235", deep: "#140F07", text: "#F7EBCB", glitter: ["#FFF4D6", "#F3D48C", "#FFFFFF", "#D8B26A", "#FFE7A3"], light: "255,240,205", ring: "255,214,140" },
+  { id: "blush", gown: "#FFBFD4", label: "Blush & rose gold", curtain: "#B0566B", deep: "#2A0E16", text: "#FFE4EC", glitter: ["#FFE4EC", "#F7B6C8", "#FFFFFF", "#E8B4A0", "#FF8FB1"], light: "255,224,234", ring: "255,150,190" },
+  { id: "sapphire", gown: "#CFE0FF", label: "Sapphire & silver", curtain: "#1F3A7A", deep: "#060C20", text: "#E8F0FF", glitter: ["#E8F0FF", "#B8C8EE", "#FFFFFF", "#7FA6FF", "#D6E2FF"], light: "220,232,255", ring: "140,180,255" },
+  { id: "emerald", gown: "#D2F2E2", label: "Emerald & gold", curtain: "#0F5132", deep: "#04140D", text: "#F3E7C4", glitter: ["#FFF4D6", "#E9C46A", "#FFFFFF", "#5FD39A", "#B8F0D0"], light: "235,245,215", ring: "120,230,170" },
 ];
 const paletteOf = (id) => GLITTER_PALETTES.find((x) => x.id === id);
 
@@ -231,27 +231,60 @@ function Leave({ leaving, children, className = "", testid, pos, style, palette 
 }
 
 // ============================================================ blow → stage
-// The couple's first dance, as one backlit silhouette (gold rim light in CSS).
-const Couple = ({ className = "mj-couple" }) => (
+// The couple's first dance: the groom as a black silhouette, the bride in a
+// glowing fairy ball gown (layered tulle, glitter), holding hands in a twirl.
+// The gown's blush tint follows the glitter palette (--gown2).
+const GOWN = "M186 140 L204 140 C218 190 250 232 296 266 C300 300 292 330 278 352 C262 372 236 388 204 392 C176 396 146 394 122 388 C134 328 160 228 186 140Z";
+const GOWN_DOTS = (() => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: 90 }, () => ({ x: 130 + rnd() * 165, y: 160 + rnd() * 228, r: 0.6 + rnd() * 1.1, c: ["#FFFFFF", "#F6D37A", "#FFE9F0"][(rnd() * 3) | 0], d: rnd() * 3 }));
+})();
+const Couple = ({ className = "mj-couple", id = "a" }) => (
   <svg viewBox="0 0 300 400" className={className} aria-hidden>
-    <g fill="#0B0507">
-      <path className="mj-veilflow" d="M164 64 C196 70 214 104 224 150 C232 190 252 222 280 236 C246 242 222 212 212 172 C202 132 190 100 162 80Z" opacity=".45" />
-      <ellipse cx="122" cy="66" rx="12.5" ry="15.5" transform="rotate(18 122 66)" />
-      <path d="M108 60 C108 46 122 44 132 50 C136 54 136 58 134 60 C126 54 116 54 108 62Z" />
-      <path d="M116 78 C118 84 120 88 120 92 L134 92 C132 86 130 82 130 76Z" />
-      <path d="M92 106 C98 94 112 90 120 90 L132 90 C142 92 152 98 154 108 C154 134 148 166 144 192 C148 208 150 222 148 232 L156 386 C162 390 170 392 172 395 L140 395 L134 300 C132 272 128 254 124 246 C120 254 116 272 114 300 L108 388 C112 391 114 393 112 396 L84 396 L92 300 C92 272 94 252 96 232 C96 222 98 208 100 192 C96 168 90 140 92 106Z" />
-      <path d="M93 106 C84 128 84 158 94 178 L102 176 C98 156 98 132 104 118Z" />
-      <ellipse cx="153" cy="76" rx="11" ry="13.5" transform="rotate(-24 153 76)" />
-      <circle cx="165" cy="66" r="7.5" />
-      <path d="M152 86 L162 86 L165 100 L151 100Z" />
-      <path d="M150 100 C158 94 172 96 178 104 C182 120 182 136 176 152 L158 152 C154 136 150 118 150 100Z" />
-      <path d="M158 104 C150 96 140 90 128 86 C125 82 129 77 134 79 C144 83 154 90 164 98Z" />
+    <defs>
+      <linearGradient id={`gw${id}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#FFF6F8" /><stop offset="1" style={{ stopColor: "var(--gown2, #FFC9D9)" }} />
+      </linearGradient>
+      <linearGradient id={`gt${id}`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#FFFFFF" stopOpacity=".9" /><stop offset="1" style={{ stopColor: "var(--gown2, #FFD6E2)", stopOpacity: 0.35 }} />
+      </linearGradient>
+      <clipPath id={`gc${id}`}><path d={GOWN} /></clipPath>
+    </defs>
+    {/* groom */}
+    <g fill="#0B0507" className="mj-groom">
+      <ellipse cx="112" cy="68" rx="12" ry="15" transform="rotate(10 112 68)" />
+      <path d="M99 62 C99 48 112 45 122 51 C126 55 126 59 124 61 C116 55 106 55 99 63Z" />
+      <path d="M106 80 C108 86 110 90 110 94 L124 94 C122 88 120 84 120 78Z" />
+      <path d="M84 108 C90 96 102 92 110 92 L124 92 C134 94 142 100 144 110 C144 136 138 166 134 192 C138 208 140 222 138 232 L148 386 C154 390 162 392 164 395 L132 395 L126 300 C124 272 120 254 116 246 C112 254 108 272 106 300 L100 388 C104 391 106 393 104 396 L76 396 L84 300 C84 272 86 252 88 232 C88 222 90 208 92 192 C88 168 82 140 84 108Z" />
+      <path d="M85 108 C76 130 76 160 86 180 L94 178 C90 158 90 134 96 120Z" />
+      <path d="M136 98 C146 88 152 76 154 62 C156 48 158 36 162 22 C164 18 170 18 170 23 C168 36 166 50 164 64 C160 82 154 96 144 110Z" />
+      <circle cx="166" cy="20" r="4.5" />
+    </g>
+    {/* bride */}
+    <g className="mj-bride">
+      <path className="mj-tulle" d="M184 142 C162 204 122 298 96 380 C150 398 230 398 286 372 C300 340 300 300 296 262 C256 232 226 196 206 142Z" fill={`url(#gt${id})`} opacity=".55" />
       <g className="mj-gown">
-        <path d="M158 150 L180 150 C196 196 230 240 286 284 C298 322 282 360 252 376 C222 390 172 394 138 394 C134 330 146 230 158 150Z" />
-        <g fill="none" stroke="#F6E27A" strokeWidth=".9" opacity=".3">
-          <path d="M172 162 C188 214 220 262 266 300" /><path d="M166 172 C174 236 194 300 212 360" /><path d="M162 184 C160 252 156 320 150 384" />
+        <path d={GOWN} fill={`url(#gw${id})`} />
+        <g clipPath={`url(#gc${id})`}>
+          {GOWN_DOTS.map((d, i) => <circle key={i} className="mj-gdot" cx={d.x} cy={d.y} r={d.r} fill={d.c} style={{ animationDelay: `${d.d}s` }} />)}
+          <path d="M192 152 C202 226 232 298 272 350 M189 160 C188 246 180 320 168 392 M198 150 C232 214 264 258 294 288" stroke="var(--gown2, #F2B8C9)" strokeWidth="1" fill="none" opacity=".8" />
         </g>
       </g>
+      <path className="mj-tulle mj-tulle-b" d="M188 148 C178 214 152 298 130 382 C170 360 210 300 236 228 C222 206 206 182 198 148Z" fill={`url(#gt${id})`} opacity=".5" />
+      <path d="M184 104 C188 100 192 102 195 106 C198 102 204 100 210 104 C211 118 207 130 203 142 L187 142 C184 130 183 118 184 104Z" fill={`url(#gw${id})`} />
+      <path d="M186 141 L204 141" stroke="#F6D37A" strokeWidth="2" />
+      <ellipse cx="183" cy="106" rx="6" ry="4.5" fill="#FFFFFF" opacity=".75" />
+      <ellipse cx="211" cy="106" rx="6" ry="4.5" fill="#FFFFFF" opacity=".75" />
+      <g fill="#24131A">
+        <path d="M190 88 L199 88 L200 102 L189 102Z" />
+        <ellipse cx="195" cy="76" rx="10.5" ry="13" transform="rotate(-12 195 76)" />
+        <circle cx="204" cy="64" r="7" />
+        <path d="M186 106 C180 94 176 80 174 64 C172 50 170 38 168 26 L162 26 C162 40 164 54 166 68 C168 84 172 98 180 112Z" />
+        <path d="M209 106 C223 114 237 126 249 140 C253 144 251 150 246 148 C233 138 221 128 207 118Z" />
+      </g>
+      <path d="M188 66 C192 60 200 59 205 62" stroke="#F6D37A" strokeWidth="2" fill="none" />
+      <circle cx="196" cy="61" r="1.6" fill="#FFFFFF" />
     </g>
   </svg>
 );
@@ -263,7 +296,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   const fxFront = useRef(null);
   const pal = paletteOf(w.glitter_palette);
   // A chosen colour story overrides the theme's colours inside the opener only.
-  const palVars = pal ? { "--p": pal.curtain, "--pd": pal.deep, "--gl": pal.text, "--g": pal.glitter[1] } : undefined;
+  const palVars = pal ? { "--p": pal.curtain, "--pd": pal.deep, "--gl": pal.text, "--g": pal.glitter[1], "--gown2": pal.gown } : undefined;
   const [phase, setPhase] = useState("glitter"); // glitter | stage | ready
   const [leaving, setLeaving] = useState(false);
   const [mic, setMic] = useState("idle"); // idle | listening | off
@@ -407,7 +440,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
         <div className="mj-spot" />
         <div className="mj-floor" />
         <canvas ref={fxBack} className="mj-fx mj-fx-back" aria-hidden />
-        <Couple className="mj-couple mj-couple-ref" />
+        <Couple className="mj-couple mj-couple-ref" id="r" />
         <Couple />
         <canvas ref={fxFront} className="mj-fx mj-fx-front" aria-hidden data-testid="stage-sparkle" />
         <StageSparkle on={stage} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
@@ -881,9 +914,16 @@ export const MAGIC_CSS = `
   -webkit-mask: linear-gradient(to top, rgba(0,0,0,.35), transparent 30%); mask: linear-gradient(to top, rgba(0,0,0,.35), transparent 30%); animation:none !important; }
 .mj-open .mj-couple-ref{ opacity:.55 !important; transition: opacity 1.4s ease 1.4s; }
 @keyframes mj-waltz{ 0%,100%{ transform:translateX(-50%) rotate(-1.5deg); } 50%{ transform:translateX(-49%) rotate(1.5deg); } }
-.mj-gown{ transform-origin:0 0; transform-box: fill-box; } .mj-veilflow{ transform-origin:0 0; transform-box: fill-box; }
-.mj-open .mj-veilflow{ animation: mj-veil 3.2s ease-in-out infinite 1.8s; }
-@keyframes mj-veil{ 50%{ transform: rotate(-4deg) skewY(3deg); } }
+.mj-gown, .mj-tulle{ transform-origin:30% 0; transform-box: fill-box; }
+.mj-open .mj-tulle{ animation: mj-tulle 2.8s ease-in-out infinite 1.6s; }
+.mj-open .mj-tulle-b{ animation-duration:3.4s; animation-direction: alternate-reverse; }
+@keyframes mj-tulle{ 0%,100%{ transform: skewX(-4deg) scaleX(1); } 50%{ transform: skewX(5deg) scaleX(1.08); } }
+.mj-bride{ transform-origin:195px 395px; }
+.mj-open .mj-bride{ animation: mj-spin 4.2s ease-in-out infinite 1.8s; }
+@keyframes mj-spin{ 0%,100%{ transform: rotate(-1.5deg); } 50%{ transform: rotate(2deg); } }
+.mj-gdot{ animation: mj-twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes mj-twinkle{ from{ opacity:.25; } to{ opacity:1; } }
+.mj-couple:not(.mj-couple-ref){ filter: drop-shadow(0 0 1.5px rgba(255,230,170,.9)) drop-shadow(0 0 18px rgba(255,235,245,.55)) !important; }
 .mj-open .mj-gown{ animation: mj-swirl 3.4s ease-in-out infinite 2s; }
 @keyframes mj-swirl{ 0%,100%{ transform:skewX(-2deg) scaleX(1); } 50%{ transform:skewX(2.5deg) scaleX(1.04); } }
 .mj-dust{ position:absolute; inset:0; opacity:0; transition: opacity 1s ease 2s; pointer-events:none; }
@@ -979,5 +1019,5 @@ export const MAGIC_CSS = `
 .mj-film-cta .mj-hint-big{ font-family:'Playfair Display', serif; font-style:italic; animation: mj-breathe 2.4s ease-in-out infinite; }
 @keyframes mj-breathe{ 50%{ opacity:.55; } }
 .mj-skip{ position:absolute; right:16px; bottom:22px; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.35); color:#fff; font-size:12px; letter-spacing:.08em; }
-@media (prefers-reduced-motion: reduce){ .mj-couple, .mj-gown, .mj-dust span, .mj-bell-ring, .mj-flame, .mj-arrow, .mj-enter{ animation:none !important; } }
+@media (prefers-reduced-motion: reduce){ .mj-couple, .mj-gown, .mj-tulle, .mj-bride, .mj-gdot, .mj-dust span, .mj-bell-ring, .mj-flame, .mj-arrow, .mj-enter{ animation:none !important; } }
 `;
