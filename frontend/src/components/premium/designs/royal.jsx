@@ -9,23 +9,6 @@ import { firstName, placeShort, shortDate } from "@/components/premium/helpers";
 // Cusped (multifoil) arch outline used for the hero window and gallery frames.
 const ARCH_PATH = "M0 1 L0 0.42 Q0 0.36 0.05 0.34 Q0.06 0.25 0.14 0.22 Q0.17 0.12 0.27 0.1 Q0.34 0.02 0.42 0.04 Q0.5 -0.03 0.58 0.04 Q0.66 0.02 0.73 0.1 Q0.83 0.12 0.86 0.22 Q0.94 0.25 0.95 0.34 Q1 0.36 1 0.42 L1 1 Z";
 
-function Chhatris() {
-  return (
-    <svg viewBox="0 0 300 70" className="ry-chhatris" aria-hidden>
-      {[[40, 0.8], [150, 1.15], [260, 0.8]].map(([x, s]) => (
-        <g key={x} transform={`translate(${x} 70) scale(${s})`}>
-          <rect x="-22" y="-14" width="44" height="14" fill="var(--g)" />
-          <rect x="-26" y="-18" width="52" height="5" fill="var(--gl)" />
-          <path d="M-22 -18 Q-22 -46 0 -52 Q22 -46 22 -18Z" fill="var(--g)" stroke="var(--gl)" strokeWidth="1.2" />
-          <line x1="0" y1="-52" x2="0" y2="-62" stroke="var(--gl)" strokeWidth="1.6" />
-          <circle cx="0" cy="-64" r="2.6" fill="var(--gl)" />
-          {[-14, 0, 14].map((cx) => <rect key={cx} x={cx - 3} y="-12" width="6" height="10" rx="3" fill="var(--pd)" />)}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 function Crest({ size = 64 }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
@@ -56,7 +39,6 @@ function Hero({ w }) {
   const [imgOk, setImgOk] = useState(true);
   return (
     <section className="ry-hero relative overflow-hidden text-center">
-      <Chhatris />
       <div className="ry-window mx-auto">
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="ry-window-frame" aria-hidden>
           <path d={ARCH_PATH} fill="none" stroke="var(--g)" strokeWidth="0.012" vectorEffect="non-scaling-stroke" />
@@ -188,7 +170,6 @@ const css = `
 .ry-title{ font-family:'Cinzel', serif; color:var(--p); letter-spacing:.04em; }
 .ry-hero{ background: radial-gradient(ellipse at 50% 30%, var(--p), var(--pd) 80%); color:#FBEFD9; border:2px solid var(--g); border-radius:4px; padding:14px 18px 0; }
 .ry-hero::before{ content:""; position:absolute; inset:7px; border:1px solid color-mix(in srgb, var(--gl) 50%, transparent); pointer-events:none; }
-.ry-chhatris{ display:block; width:100%; max-width:320px; margin:0 auto -4px; height:auto; }
 .ry-window{ position:relative; width:min(88%, 330px); min-height:440px; }
 .ry-window-frame{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .ry-window-frame path{ stroke-width:2.5px; filter: drop-shadow(0 0 6px rgba(0,0,0,.35)); }

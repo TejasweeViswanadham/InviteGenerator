@@ -6,42 +6,6 @@ import { MapPin } from "lucide-react";
 import { fileUrl } from "@/lib/templates";
 import { firstName, parseWhen, placeShort, shortDate } from "@/components/premium/helpers";
 
-function Gopuram({ width = 220 }) {
-  // Stepped temple tower with kalasams on top, drawn in the theme's gold.
-  const tiers = [
-    [20, 180, 30], [34, 166, 30], [48, 152, 28], [62, 138, 26], [76, 124, 24],
-  ];
-  let y = 170;
-  return (
-    <svg viewBox="0 0 200 200" width={width} height={width} aria-hidden className="tp-gopuram">
-      {tiers.map(([x1, x2, h], i) => {
-        y -= h;
-        const top = y;
-        const win = Array.from({ length: Math.max(1, 5 - i) }, (_, k) => {
-          const n = Math.max(1, 5 - i);
-          const cx = x1 + ((x2 - x1) / (n + 1)) * (k + 1);
-          return <path key={k} d={`M${cx - 4} ${top + h - 4} v-${h * 0.45} q4 -6 8 0 v${h * 0.45}z`} fill="var(--pd)" opacity=".55" />;
-        });
-        return (
-          <g key={i}>
-            <path d={`M${x1} ${top + h} L${x1 + 6} ${top} L${x2 - 6} ${top} L${x2} ${top + h}Z`} fill="var(--g)" stroke="var(--gl)" strokeWidth="1" />
-            <line x1={x1 + 2} y1={top + 3} x2={x2 - 2} y2={top + 3} stroke="var(--gl)" strokeWidth="1.2" />
-            {win}
-          </g>
-        );
-      })}
-      <path d={`M84 ${y} Q100 ${y - 22} 116 ${y}Z`} fill="var(--g)" stroke="var(--gl)" strokeWidth="1" />
-      {[90, 100, 110].map((x) => (
-        <g key={x}>
-          <line x1={x} y1={y - 10} x2={x} y2={y - 22} stroke="var(--gl)" strokeWidth="1.4" />
-          <circle cx={x} cy={y - 24} r="3" fill="var(--gl)" />
-        </g>
-      ))}
-      <rect x="14" y="170" width="172" height="10" fill="var(--g)" />
-    </svg>
-  );
-}
-
 function Bell({ side }) {
   return (
     <div className={`tp-bell tp-bell-${side}`} aria-hidden>
@@ -82,7 +46,6 @@ function Hero({ w }) {
       <Bell side="l" /><Bell side="r" />
       <div className="relative px-6 pt-6">
         <div className="tp-invocation">{w.invocation}</div>
-        <div className="mx-auto -mb-2 mt-2 flex justify-center"><Gopuram width={170} /></div>
         <div className="tp-arch mx-auto">
           {w.hero_image ? (
             <img src={fileUrl(w.hero_image)} alt="" style={{ objectPosition: w.hero_focus || "center top" }} />
