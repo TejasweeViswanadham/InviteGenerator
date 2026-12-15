@@ -1,0 +1,107 @@
+// Template gallery: search, categories, filters, badges, card sizes, preview.
+const { test } = require("@playwright/test");
+const { B, PHONE, DESKTOP, chk, open, noErrors } = require("./helpers");
+
+const count = async (p) => Number((await p.textContent('[data-testid="template-count"]')).split(" ")[0]);
+
+test("phone: gallery, filters and the address bar", async ({ browser }) => {
+  const { ctx, p, errs } = await open(browser, PHONE);
+  await p.goto(`${B}/templates`);
+  await p.waitForTimeout(2000);
+  const all = await count(p);
+  chk(all >= 130, `all designs listed, free and premium (${all})`);
+  const firstTop = await p.locator('[data-testid^="template-card-"]').first().evaluate((e) => e.getBoundingClientRect().top);
+  chk(firstTop < 520, `first templates visible on the first screen (top ${Math.round(firstTop)})`);
+  const rows = await p.locator('[data-testid^="template-card-"]').evaluateAll((es) => new Set(es.slice(0, 4).map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  chk(rows <= 2, "two cards per row");
+  chk(await p.locator('[data-testid="badge-free"]').count() > 0 && await p.locator('[data-testid="badge-premium"]').count() > 0, "Free and Premium badges");
+  chk(await p.locator('[data-testid="template-more-filters"]').isHidden(), "extra filters tucked behind Filters");
+  await p.click('[data-testid="template-filters-toggle"]');
+  chk(await p.locator('[data-testid="template-more-filters"]').isVisible(), "Filters opens style and price");
+  await p.click('[data-testid="template-design-royal"]');
+  await p.waitForTimeout(300);
+  const royal = await count(p);
+  chk(royal >= 5 && royal < all, `style Royal filters (${royal})`);
+  await p.click('[data-testid="template-price-free"]');
+  await p.waitForTimeout(300);
+  chk(await p.locator('[data-testid="badge-premium"]').count() === 0, "Free hides premium");
+  await p.click('[data-testid="template-clear"]');
+  await p.waitForTimeout(300);
+  chk(await count(p) === all, "Clear all resets");
+  await p.click('[data-testid="template-lang-te"]');
+  await p.waitForTimeout(300);
+  const te = await count(p);
+  chk(te >= 10 && te < 30, `Telugu filter (${te})`);
+  await p.click('[data-testid="template-lang-all"]');
+  await p.click('[data-testid="template-filter-wedding"]');
+  await p.waitForTimeout(300);
+  chk(await p.locator('[data-testid="template-occasion-haldi"]').count() === 1, "wedding shows functions");
+  await p.fill('[data-testid="template-search"]', "nikah");
+  await p.waitForTimeout(400);
+  const nk = await count(p);
+  chk(nk >= 1 && nk <= 3, `search nikah (${nk})`);
+  chk(p.url().includes("type=wedding") && p.url().includes("q=nikah"), "filters kept in the address");
+  await p.fill('[data-testid="template-search"]', "");
+  await p.click('[data-testid="template-filter-all"]');
+  await p.waitForTimeout(500);
+  await p.evaluate(() => scrollTo(0, 1400));
+  await p.waitForTimeout(1200);
+  const tb = await p.locator('[data-testid="template-toolbar"]').evaluate((e) => e.getBoundingClientRect().top);
+  chk(Math.abs(tb) < 2, "search and categories stay at the top while scrolling");
+  const hs = await p.locator('[data-testid^="template-card-"]').evaluateAll((es) => es.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().height)));
+  chk(new Set(hs).size <= 2, `cards are the same size (${[...new Set(hs)]})`);
+  await noErrors(errs, ctx);
+});
+
+test("phone: full-screen preview, swipe, premium website, Use", async ({ browser }) => {
+  const { ctx, p, errs } = await open(browser, PHONE);
+  await p.goto(`${B}/templates`);
+  await p.waitForTimeout(1500);
+  const firstId = (await p.locator('[data-testid^="template-card-"]').first().getAttribute("data-testid")).replace("template-card-", "");
+  await p.click(`[data-testid="template-look-${firstId}"]`);
+  await p.waitForTimeout(1200);
+  chk(await p.locator('[data-testid="template-preview"]').count() === 1, "View opens the full-screen preview");
+  const n1 = await p.textContent('[data-testid="template-preview-name"]');
+  await p.evaluate(() => {
+    const el = document.querySelector('[data-testid="template-preview-card"]').closest(".relative");
+    const t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 })] }));
+    t("touchstart", 300); t("touchend", 100);
+  });
+  await p.waitForTimeout(800);
+  chk(n1 !== await p.textContent('[data-testid="template-preview-name"]'), "swipe goes to the next design");
+  await p.click('[data-testid="template-preview-close"]');
+  await p.waitForTimeout(300);
+  chk(await p.locator('[data-testid="template-preview"]').count() === 0, "close preview");
+  await p.click('[data-testid="template-filter-premium"]');
+  await p.waitForTimeout(800);
+  chk(await count(p) >= 20, "Wedding websites category");
+  const pid = (await p.locator('[data-testid^="template-card-"]').first().getAttribute("data-testid")).replace("template-card-", "");
+  await p.click(`[data-testid="template-look-${pid}"]`);
+  await p.waitForTimeout(2500);
+  chk(await p.locator('[data-testid="template-preview-site"] [data-testid="premium-site"]').count() === 1, "premium preview shows the live website");
+  await p.click('[data-testid="template-preview-use"]');
+  await p.waitForURL("**/editor/draft", { timeout: 8000 }).catch(() => {});
+  chk(p.url().includes("/editor/draft"), "Use this template opens the editor");
+  await noErrors(errs, ctx);
+});
+
+test("desktop: old links, all filters visible, arrow keys and Esc", async ({ browser }) => {
+  const { ctx, p, errs } = await open(browser, DESKTOP);
+  await p.goto(`${B}/templates?type=wedding&lang=hi`);
+  await p.waitForTimeout(2000);
+  chk(await count(p) >= 5 && (await p.locator('[data-testid="template-filter-wedding"]').getAttribute("class")).includes("bg-[#1A1A1A]"), "old links still work (?type=wedding&lang=hi)");
+  await p.goto(`${B}/templates`);
+  await p.waitForTimeout(2000);
+  chk(await p.locator('[data-testid="template-more-filters"]').isVisible(), "all filters visible");
+  const fid = (await p.locator('[data-testid^="template-card-"]').first().getAttribute("data-testid")).replace("template-card-", "");
+  await p.click(`[data-testid="template-preview-${fid}"]`);
+  await p.waitForTimeout(1200);
+  const a = await p.textContent('[data-testid="template-preview-name"]');
+  await p.keyboard.press("ArrowRight"); await p.waitForTimeout(500);
+  const c = await p.textContent('[data-testid="template-preview-name"]');
+  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(500);
+  chk(a !== c && (await p.textContent('[data-testid="template-preview-name"]')) === a, "arrow keys move between designs");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  chk(await p.locator('[data-testid="template-preview"]').count() === 0, "Esc closes");
+  await noErrors(errs, ctx);
+});

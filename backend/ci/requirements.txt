@@ -1,0 +1,3 @@
+# Extra packages for the backend checks in this folder (on top of ../requirements.txt).
+mongomock-motor==0.0.36
+httpx==0.27.2

@@ -1,0 +1,12 @@
+{
+  "name": "invitecraft-e2e",
+  "private": true,
+  "description": "Browser regression tests for InviteCraft (Playwright). Run after building the app: see README.md.",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
