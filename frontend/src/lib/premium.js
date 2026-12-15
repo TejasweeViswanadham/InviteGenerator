@@ -768,13 +768,13 @@ const jaadu = (id, name, fromId, theme, opener, effects, couple, over = {}) => {
 };
 PREMIUM_TEMPLATES.push(...[
   jaadu("premium-jaadu-ruby", "Ruby Hour · Ruby & Champagne", "premium-midnight-emerald", "ruby", "blow", ["sparkles"],
-    ["Anaya Sethi", "Vir Malhotra"], { signature: "theatre", glitter_palette: "ruby", invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
+    ["Anaya Sethi", "Vir Malhotra"], { signature: "theatre", glitter_palette: "ruby", stage_photo: pArt("ruby-stage"), invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
   jaadu("premium-jaadu-champagne", "Champagne Hour · Champagne & Black", "premium-midnight-emerald", "champagne", "blow", ["sparkles"],
-    ["Zoya Rizvi", "Aarav Khanna"], { signature: "theatre", glitter_palette: "champagne", invocation: "An evening of champagne and gold", story_title: "Our first dance", story_quote: "Under a thousand golden lights, it was only ever you." }),
+    ["Zoya Rizvi", "Aarav Khanna"], { signature: "theatre", glitter_palette: "champagne", stage_photo: pArt("ruby-stage"), invocation: "An evening of champagne and gold", story_title: "Our first dance", story_quote: "Under a thousand golden lights, it was only ever you." }),
   jaadu("premium-jaadu-blush", "Blush Hour · Blush & Rose Gold", "premium-midnight-emerald", "rosegold", "blow", ["petals"],
-    ["Meera Iyer", "Nikhil Rao"], { signature: "theatre", glitter_palette: "blush", invocation: "An evening in blush and rose gold", story_title: "Our first dance", story_quote: "Some love stories are written in pink and gold." }),
+    ["Meera Iyer", "Nikhil Rao"], { signature: "theatre", glitter_palette: "blush", stage_photo: pArt("ruby-stage"), invocation: "An evening in blush and rose gold", story_title: "Our first dance", story_quote: "Some love stories are written in pink and gold." }),
   jaadu("premium-jaadu-sapphire", "Sapphire Night · Sapphire & Silver", "premium-midnight-emerald", "sapphire", "blow", ["sparkles"],
-    ["Ishita Bose", "Rohan Sen"], { signature: "theatre", glitter_palette: "sapphire", invocation: "A night under silver stars", story_title: "Our first dance", story_quote: "We danced until the stars came out to watch." }),
+    ["Ishita Bose", "Rohan Sen"], { signature: "theatre", glitter_palette: "sapphire", stage_photo: pArt("ruby-stage"), invocation: "A night under silver stars", story_title: "Our first dance", story_quote: "We danced until the stars came out to watch." }),
   jaadu("premium-jaadu-ghunghat", "Ghunghat · Kumkum & Gold", "premium-royal-rajwada", "rajwada", "veil", ["petals"],
     ["Gauri Rathore", "Aditya Singh"], { signature: "mehendi" }),
   jaadu("premium-jaadu-ghanti", "Mandir Ghanti · Tanjore Gold", "premium-tanjore-kalyanam", "tanjore", "bells", ["flowers"],

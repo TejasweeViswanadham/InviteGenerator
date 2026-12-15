@@ -44,7 +44,7 @@ const paletteOf = (id) => GLITTER_PALETTES.find((x) => x.id === id);
 // of sparkles at the moment the curtain opens. Two canvases: one behind the
 // couple (back of the ring, glints) and one in front (front of the ring,
 // falling foil, the burst).
-function StageSparkle({ on, back, front, colors, ring }) {
+function StageSparkle({ on, back, front, colors, ring, floor = true }) {
   useEffect(() => {
     if (!on) return undefined;
     const cb = back.current;
@@ -130,6 +130,7 @@ function StageSparkle({ on, back, front, colors, ring }) {
       // the round stage platform: a glossy top and a dark side
       xb.globalCompositeOperation = "source-over";
       xb.globalAlpha = fade;
+      if (floor) {
       const side = H * 0.045;
       const sideG = xb.createLinearGradient(0, cy, 0, cy + side);
       sideG.addColorStop(0, "rgba(40,10,18,0.95)"); sideG.addColorStop(1, "rgba(10,2,6,0.95)");
@@ -140,10 +141,11 @@ function StageSparkle({ on, back, front, colors, ring }) {
       xb.fillStyle = topG;
       xb.beginPath(); xb.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); xb.fill();
       ringArc(xb, Math.PI, Math.PI * 2, t);
+      }
       xb.globalAlpha = 1;
       // front: near side of the ring, foil, burst
       xf.globalAlpha = fade;
-      ringArc(xf, 0, Math.PI, t);
+      if (floor) ringArc(xf, 0, Math.PI, t);
       for (const f of flakes) {
         f.y += f.vy; f.sw += 0.02; f.x += f.vx + Math.sin(f.sw) * 0.25; f.a += f.va;
         if (f.y > H + 10) Object.assign(f, flake(-10));
@@ -328,6 +330,8 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   const pal = paletteOf(w.glitter_palette);
   // A couple picture (transparent PNG) can stand on the stage instead of the drawing.
   const coupleImg = w.stage_couple ? fileUrl(w.stage_couple) : "";
+  // Or a whole photo as the scene behind the curtain (couple, venue, lights).
+  const stagePhoto = w.stage_photo ? fileUrl(w.stage_photo) : "";
   // A chosen colour story overrides the theme's colours inside the opener only.
   const palVars = pal ? { "--p": pal.curtain, "--pd": pal.deep, "--gl": pal.text, "--g": pal.glitter[1], "--gown2": pal.gown } : undefined;
   const [phase, setPhase] = useState("glitter"); // glitter | stage | ready
@@ -470,13 +474,23 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   return (
     <Leave leaving={leaving} pos={pos} testid="opener-blow" className="mj-blow" style={palVars} palette={pal?.id}>
       <div ref={rootRef} className={`mj-theatre ${stage ? "mj-open" : ""}`} onClick={enter} style={pal ? { "--mj-light": pal.light, "--mj-ring": pal.ring } : undefined}>
-        <div className="mj-haze" />
-        <Crystals />
-        <div className="mj-spot" />
-        <span className="mj-beam mj-beam-l" /><span className="mj-beam mj-beam-r" />
-        <div className="mj-floor" />
+        {stagePhoto ? (
+          <>
+            <img src={stagePhoto} alt="" className="mj-stage-photo" style={{ objectPosition: w.stage_photo_focus || "50% 45%" }} data-testid="stage-photo" />
+            <div className="mj-photo-tint" />
+            <div className="mj-photo-shade" />
+          </>
+        ) : (
+          <>
+            <div className="mj-haze" />
+            <Crystals />
+            <div className="mj-spot" />
+            <span className="mj-beam mj-beam-l" /><span className="mj-beam mj-beam-r" />
+            <div className="mj-floor" />
+          </>
+        )}
         <canvas ref={fxBack} className="mj-fx mj-fx-back" aria-hidden />
-        {coupleImg ? (
+        {stagePhoto ? null : coupleImg ? (
           <>
             <img src={coupleImg} alt="" className="mj-couple mj-couple-ref mj-couple-img" />
             <img src={coupleImg} alt="" className="mj-couple mj-couple-img" data-testid="stage-couple-img" />
@@ -488,7 +502,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
           </>
         )}
         <canvas ref={fxFront} className="mj-fx mj-fx-front" aria-hidden data-testid="stage-sparkle" />
-        <StageSparkle on={stage} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
+        <StageSparkle on={stage} floor={!stagePhoto} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
         <div className="mj-stage-text">
           {greeting && <div className="mj-greet">{greeting}</div>}
           <div className="mj-small">Together with their families</div>
@@ -967,6 +981,13 @@ export const MAGIC_CSS = `
 .mj-open .mj-beam{ opacity:.9; animation: mj-shimmer 3.6s ease-in-out infinite alternate 2s; }
 @keyframes mj-shimmer{ to{ opacity:.55; } }
 .mj-couple-img{ height:auto; object-fit:contain; }
+.mj-stage-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.02); transition: opacity 1.8s ease .4s, transform 14s ease-out .4s; }
+.mj-open .mj-stage-photo{ opacity:1; transform:scale(1.14); }
+.mj-photo-tint{ position:absolute; inset:0; opacity:0; mix-blend-mode: soft-light; background: rgba(var(--mj-ring, 255,150,170),.55); transition: opacity 1.8s ease .6s; pointer-events:none; }
+.mj-open .mj-photo-tint{ opacity:1; }
+.mj-photo-shade{ position:absolute; inset:0; opacity:0; transition: opacity 1.8s ease .4s; pointer-events:none;
+  background: linear-gradient(180deg, rgba(0,0,0,.62), rgba(0,0,0,.15) 34%, transparent 55%, rgba(0,0,0,.55)); }
+.mj-open .mj-photo-shade{ opacity:1; }
 .mj-fx{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
 .mj-fx-front{ z-index:1; }
 /* The couple's reflection on the polished floor. */

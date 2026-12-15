@@ -339,6 +339,17 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
                   </button>
                 ))}
               </div>
+              <div className="mt-3 border-t border-stone-200 pt-3" data-testid="premium-stage-photo">
+                <div className="text-xs text-stone-600">Stage photo: the scene revealed when the curtain opens (e.g. the couple dancing under lights). Glitter falls over it in your colours.</div>
+                {w.stage_photo && (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                    <img src={fileUrl(w.stage_photo)} alt="" className="h-14 w-14 rounded object-cover" />
+                    <Button type="button" variant="outline" size="sm" onClick={() => setWebsite({ stage_photo: "" })}>Remove photo</Button>
+                  </div>
+                )}
+                <UploadButton label={w.stage_photo ? "Replace stage photo" : "Upload stage photo"} disabled={uploading} onFile={(f) => upload(f, (path) => setWebsite({ stage_photo: path }))} />
+              </div>
+              {!w.stage_photo && (
               <div className="mt-3 border-t border-stone-200 pt-3" data-testid="premium-stage-couple">
                 <div className="text-xs text-stone-600">Couple on stage: a picture of a dancing couple with a transparent background (PNG), e.g. made with an AI image tool. Without one, the drawn couple dances.</div>
                 {w.stage_couple && (
@@ -349,6 +360,7 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
                 )}
                 <UploadButton label={w.stage_couple ? "Replace couple picture" : "Upload couple picture"} accept="image/png,image/webp" disabled={uploading} onFile={(f) => upload(f, (path) => setWebsite({ stage_couple: path }))} />
               </div>
+              )}
             </div>
           )}
           {(w.opener || "envelope") === "film" && (
