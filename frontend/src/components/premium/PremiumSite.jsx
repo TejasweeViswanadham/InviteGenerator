@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Music, Volume2, VolumeX, X } from "lucide-react";
 import EffectsLayer from "@/components/EffectsLayer";
 import { fileUrl } from "@/lib/templates";
@@ -37,6 +37,8 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   const SigWall = sig.Wall;
   const GalleryC = design.Gallery || Gallery;
   const BlessingsC = design.Blessings || Blessings;
+  const VenueC = design.Venue || Venue;
+  const CountdownC = design.Countdown || Countdown;
   const Head = design.SectionHead || SectionHead;
   const t = themeOf(data.theme);
   const [opened, setOpened] = useState(skipIntro);
@@ -80,8 +82,8 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative ps-root ps-design-${design.id || "sacred"} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
-      style={{ ...vars, background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
+      className={`relative ps-root ps-design-${design.id || "sacred"} ${embedded ? "ps-embedded" : ""} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      style={{ ...vars, ...(embedded && design.fullscreen ? { "--screen-h": "560px" } : {}), background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
       <style>{ROOT_CSS + PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + (sig.Events ? SIGNATURE_CSS : "") + NIGHT_CSS}</style>
@@ -99,29 +101,32 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
             pos={pos}
             onStart={open}
             onDone={() => setIntroDone(true)}
+            hasMusic={!!music}
           />
         )
       )}
 
-      <main className={`relative mx-auto max-w-[640px] px-4 pb-28 pt-6 ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
+      <main className={`relative ${design.fullscreen ? "ps-full" : "mx-auto max-w-[640px] px-4 pb-28 pt-6"} ${opened || embedded ? "ps-shown" : "ps-hidden"}`}>
         <HeroC w={w} />
         {site.scratch_date && <ScratchDate target={parseWhen(w.countdown_at)} shape={site.scratch_style === "hearts" ? "heart" : "coin"} />}
-        <StoryC w={w} />
+        <StoryC w={w} revealAll={embedded} />
         {SigBefore && <SigBefore w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
         <EventsC w={w} revealAll={embedded} embedded={embedded} Head={Head} />
         {SigAfter && <SigAfter w={w} embedded={embedded} revealAll={embedded} Head={Head} />}
         <Wardrobe w={w} Head={Head} />
-        <Venue v={w.venue || {}} embedded={embedded} Head={Head} />
-        <Countdown w={w} title={data.title} shareLink={shareLink} />
+        <VenueC v={w.venue || {}} embedded={embedded} Head={Head} />
+        <CountdownC w={w} title={data.title} shareLink={shareLink} />
         <GalleryC images={w.gallery || []} onOpen={setLightbox} />
         {/* The RSVP form brings its own "Kindly reply" heading. */}
-        {SigRsvp ? <SigRsvp w={w} rsvpSlot={rsvpSlot} guestName={greeting ? guestName : ""} /> : rsvpSlot && <section className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
+        {SigRsvp ? <SigRsvp w={w} rsvpSlot={rsvpSlot} guestName={greeting ? guestName : ""} /> : rsvpSlot && <section id="ps-rsvp" className="ps-rsvp flex justify-center">{rsvpSlot}</section>}
         <Hashtag w={w} Head={Head} />
         {site.blessings_wall !== false && (SigWall
           ? <SigWall w={w} shareId={shareId} embedded={embedded} guestName={guestName} />
           : <BlessingsWall shareId={shareId} embedded={embedded} guestName={guestName} />)}
         <BlessingsC w={w} />
       </main>
+
+      {design.replyPill && rsvpSlot && !embedded && !introShowing && <ReplyPill />}
 
       {lightbox && (
         <div className={`${pos} inset-0 z-[60] flex items-center justify-center bg-black/85 p-4`} onClick={() => setLightbox(null)}>
@@ -248,6 +253,24 @@ function Story({ w }) {
         )}
       </div>
     </section>
+  );
+}
+
+// A "Reply to the invitation" button that stays at the bottom of the screen
+// (designs that ask for it) and steps aside once the reply form is in view.
+function ReplyPill() {
+  const [hide, setHide] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("ps-rsvp");
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => setHide(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <button type="button" className={`ps-reply-pill ${hide ? "ps-hide" : ""}`} onClick={() => document.getElementById("ps-rsvp")?.scrollIntoView({ behavior: "smooth" })} data-testid="reply-pill">
+      Reply to the invitation
+    </button>
   );
 }
 

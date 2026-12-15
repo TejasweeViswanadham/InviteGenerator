@@ -40,6 +40,13 @@ export const COLLECTIONS = [
     templates: ["premium-lovestory-film", "premium-minimal-ink", "premium-editorial-vermilion"],
   },
   {
+    id: "maison", name: "Maison", meaning: "house of couture",
+    tagline: "One beautiful screen at a time",
+    about: "Inspired by couture stationery: your names on a full photograph, a short letter, the date sealed in wax, each celebration on its own screen and a reply button always at hand. Clean, elegant and easy for every guest to read.",
+    colors: ["#8E0F24", "#1C1C1C", "#1F2D52"],
+    templates: ["premium-maison-rouge", "premium-maison-noir", "premium-maison-bleu"],
+  },
+  {
     id: "jaadu", name: "Jaadu", meaning: "magic",
     tagline: "Invites your guests play with",
     about: "Guests blow away glitter to raise the curtain, lift the bride's veil, shake their phone to ring temple bells, tilt to look around a 3D mandap or light sparklers with a swipe. Every one also works with a simple tap.",

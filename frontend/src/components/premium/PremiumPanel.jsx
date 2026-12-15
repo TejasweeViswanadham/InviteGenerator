@@ -92,6 +92,20 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
       setUploading(false);
     }
   };
+  const uploadVideo = async (file) => {
+    if (!file) return;
+    if (file.size > 40 * 1024 * 1024) { toast.error("Please keep the video under 40 MB (about 10–15 seconds)."); return; }
+    setUploading(true);
+    try {
+      const res = await uploadFile("video", file);
+      setWebsite({ opener_video: res.path });
+      toast.success("Opening video added");
+    } catch (err) {
+      toast.error(errorMessage(err, "Upload failed"));
+    } finally {
+      setUploading(false);
+    }
+  };
   const uploadMany = async (files) => {
     const added = [];
     for (const f of Array.from(files || [])) {
@@ -311,6 +325,19 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             ))}
           </div>
           <p className="mt-1.5 text-xs text-stone-500">Use “Replay” above the preview to watch it again.</p>
+          {(w.opener || "envelope") === "film" && (
+            <div className="mt-3 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3" data-testid="premium-film-settings">
+              <div className="text-xs text-stone-600">A short vertical clip (9:16, 5–15 seconds, MP4). Guests see its first frame, tap, and it plays before the invitation opens.</div>
+              {w.opener_video ? (
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate text-stone-700">Video added ✓</span>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setWebsite({ opener_video: "" })}>Remove</Button>
+                </div>
+              ) : null}
+              <UploadButton label={w.opener_video ? "Replace video" : "Upload opening video"} accept="video/mp4,video/webm,video/quicktime" disabled={uploading} onFile={uploadVideo} />
+              <Input value={w.opener_caption || ""} onChange={(e) => setWebsite({ opener_caption: e.target.value })} placeholder="Touch to open" maxLength={40} data-testid="premium-film-caption" />
+            </div>
+          )}
         </Field>
         <Field label="Signature experience (something only this invite has)">
           <div className="grid grid-cols-3 gap-2" data-testid="premium-signature-picker">
@@ -441,13 +468,13 @@ function Field({ label, children }) {
   );
 }
 
-function UploadButton({ label, onFile, onFiles, multiple = false, disabled }) {
+function UploadButton({ label, onFile, onFiles, multiple = false, disabled, accept = "image/*" }) {
   return (
     <label className={`mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 py-2.5 text-xs text-stone-600 hover:border-[#D97757] hover:text-[#D97757] ${disabled ? "pointer-events-none opacity-50" : ""}`}>
       <Upload className="h-3.5 w-3.5" /> {label}
       <input
         type="file"
-        accept="image/*"
+        accept={accept}
         multiple={multiple}
         className="hidden"
         onChange={(e) => {

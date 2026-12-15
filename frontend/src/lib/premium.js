@@ -77,6 +77,9 @@ THEMES.mehendi = { label: "Mehendi Green & Saffron", primary: "#3F6212", primary
 THEMES.tanjore = { label: "Tanjore Kumkum & Gold", primary: "#7A1F1F", primaryDark: "#4A0F12", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#FBF3E2", ink: "#3B1D12" };
 THEMES.tanjoregreen = { label: "Tanjore Emerald & Gold", primary: "#1F4D3A", primaryDark: "#0F2A1F", gold: "#C9A23F", goldLight: "#F1D98A", paper: "#F7F2E2", ink: "#22301F" };
 THEMES.ruby = { label: "Ruby & Champagne", primary: "#8B1028", primaryDark: "#2A0509", gold: "#D9B26A", goldLight: "#F6E3B4", paper: "#12060A", ink: "#F3E7DA" };
+THEMES.rouge = { label: "Rouge", primary: "#8E0F24", primaryDark: "#3A040D", gold: "#D9A6A0", goldLight: "#F7E9E5", paper: "#F7EEEA", ink: "#2B0A10" };
+THEMES.noir = { label: "Noir & Champagne", primary: "#1C1C1C", primaryDark: "#0A0A0A", gold: "#C8B08A", goldLight: "#F1E9DC", paper: "#F3EFE8", ink: "#151515" };
+THEMES.bleu = { label: "Bleu Nuit", primary: "#1F2D52", primaryDark: "#0C1430", gold: "#B9C6E4", goldLight: "#EEF1F8", paper: "#F2F4F8", ink: "#121A30" };
 THEMES.film = { label: "Rose & Cream", primary: "#9F1239", primaryDark: "#4C0519", gold: "#D4A373", goldLight: "#FAEDCD", paper: "#FEFAE0", ink: "#3A2E2A" };
 THEMES.polaroid = { label: "Sage & Sand", primary: "#5F7A61", primaryDark: "#2F4231", gold: "#C9A27A", goldLight: "#EFE3CF", paper: "#FAF7F0", ink: "#2F3A30" };
 
@@ -771,4 +774,28 @@ PREMIUM_TEMPLATES.push(...[
     ["Divya Reddy", "Arjun Varma"], { signature: "mandap" }),
   jaadu("premium-jaadu-phuljhadi", "Phuljhadi · Onyx & Gold", "premium-midnight-emerald", "onyx", "sparklers", ["sparkles"],
     ["Myra Khanna", "Rohan Bajaj"], { signature: "sky", invocation: "A night of sparklers and forever", story_title: "Light it up" }),
+].filter(Boolean));
+
+// ---- Maison: couture, one idea per screen (designs/maison.jsx).
+const maisonTpl = (id, name, theme, opener, couple, over = {}) => {
+  const base = PREMIUM_TEMPLATES.find((t) => t.id === "premium-midnight-emerald");
+  if (!base) return null;
+  const copy = JSON.parse(JSON.stringify(base));
+  const [b, g] = couple;
+  const short = `${b.split(" ")[0]} & ${g.split(" ")[0]}`;
+  Object.assign(copy, { id, name, theme, design: "maison" });
+  copy.data.theme = theme;
+  copy.data.effects = [];
+  copy.data.title = short;
+  copy.data.website = { ...copy.data.website, design: "maison", opener, bride: b, groom: g, closing: short, seal_symbol: `${b[0]}&${g[0]}`,
+    hashtag: "", auto_night: false, invocation: "We are getting married", ...over };
+  return copy;
+};
+PREMIUM_TEMPLATES.push(...[
+  maisonTpl("premium-maison-rouge", "Maison Rouge · Rouge", "rouge", "blow", ["Aarohi Kapoor", "Vihaan Mehra"], {
+    story_quote: "we are getting married, and we want the people we love most right beside us." }),
+  maisonTpl("premium-maison-noir", "Maison Noir · Noir & Champagne", "noir", "curtain", ["Ira Malhotra", "Kabir Sethi"], {
+    story_quote: "two families, one long table, and a night we will talk about for years." }),
+  maisonTpl("premium-maison-bleu", "Maison Bleu · Bleu Nuit", "bleu", "ribbon", ["Tara Nair", "Dev Menon"], {
+    story_quote: "after seven years and two cities, we are finally saying forever." }),
 ].filter(Boolean));

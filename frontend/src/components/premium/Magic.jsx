@@ -10,15 +10,17 @@
 // onDone() when the overlay can be removed.
 import { useEffect, useRef, useState } from "react";
 import { firstName as first } from "@/components/premium/helpers";
+import { fileUrl } from "@/lib/templates";
 
 export const MAGIC_OPENERS = [
+  { id: "film", label: "Your opening video" },
   { id: "blow", label: "Blow the glitter · stage" },
   { id: "veil", label: "Lift the veil" },
   { id: "bells", label: "Shake the bells" },
   { id: "mandap", label: "3D mandap · tilt" },
   { id: "sparklers", label: "Light the sparklers" },
 ];
-export const MAGIC_ICONS = { blow: "✨", veil: "🧕", bells: "🔔", mandap: "🛕", sparklers: "🎇" };
+export const MAGIC_ICONS = { film: "🎬", blow: "✨", veil: "🧕", bells: "🔔", mandap: "🛕", sparklers: "🎇" };
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const cssVar = (el, name, fallback) => (el && getComputedStyle(el).getPropertyValue(name).trim()) || fallback;
@@ -649,7 +651,58 @@ function Sparklers({ w, pos, onStart, onDone, greeting }) {
   );
 }
 
-export const MAGIC = { blow: BlowStage, veil: Veil, bells: Bells, mandap: Mandap, sparklers: Sparklers };
+// ============================================================ opening video
+// A short clip (e.g. a 3D or AI-made opening). Guests see its first frame
+// with "Touch to open"; a tap plays it, then it fades into the invitation.
+// With background music set, the clip plays muted so the two don't clash.
+function Film({ w, pos, onStart, onDone, greeting, hasMusic }) {
+  const ref = useRef(null);
+  const [state, setState] = useState("ready"); // ready | playing | leaving
+  const src = w.opener_video ? fileUrl(w.opener_video) : "";
+  const finish = () => {
+    if (state === "leaving") return;
+    setState("leaving");
+    setTimeout(() => onDone?.(), reduced() ? 200 : 1000);
+  };
+  const play = async () => {
+    if (state !== "ready") return;
+    onStart?.();
+    const v = ref.current;
+    if (!v || !src) { finish(); return; }
+    v.muted = !!hasMusic;
+    setState("playing");
+    try { await v.play(); } catch { finish(); }
+  };
+  return (
+    <div className={`${pos} inset-0 z-50 overflow-hidden mj-root mj-film ${state === "leaving" ? "mj-leaving" : ""}`} data-testid="opener-film">
+      {src && (
+        <video
+          ref={ref}
+          className="mj-film-video"
+          src={`${src}#t=0.05`}
+          poster={w.opener_poster ? fileUrl(w.opener_poster) : undefined}
+          playsInline
+          preload="auto"
+          muted
+          onEnded={finish}
+          onError={() => state === "playing" && finish()}
+          data-testid="opener-video"
+        />
+      )}
+      {state === "ready" && (
+        <button type="button" className="mj-film-cta" onClick={play} data-testid="opener-tap">
+          {greeting && <span className="mj-greet">{greeting}</span>}
+          <span className="mj-hint-big">{w.opener_caption || "Touch to open"}</span>
+          <span className="mj-small">{first(w.bride)} &amp; {first(w.groom)}</span>
+          {!src && <span className="mj-note">Add an opening video in the editor</span>}
+        </button>
+      )}
+      {state === "playing" && <button type="button" className="mj-skip" onClick={finish} data-testid="opener-skip">Skip ›</button>}
+    </div>
+  );
+}
+
+export const MAGIC = { film: Film, blow: BlowStage, veil: Veil, bells: Bells, mandap: Mandap, sparklers: Sparklers };
 
 export const MAGIC_CSS = `
 .mj-root{ font-family:'Outfit', sans-serif; transition: opacity .8s ease; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
@@ -767,5 +820,13 @@ export const MAGIC_CSS = `
 .mj-spark-on{ opacity:1; transform:none; pointer-events:auto; }
 .mj-write-glow{ color:#FFF1C9; text-shadow: 0 0 12px #FFB347, 0 0 28px #FF8C1A; }
 .mj-spark-hint{ position:absolute; left:8%; right:8%; top:18%; text-align:center; pointer-events:none; }
+/* opening video */
+.mj-film{ background:#000; transition: opacity 1s ease; }
+.mj-film-video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.mj-film-cta{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; padding-bottom:14vh; text-align:center;
+  background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,.55)); cursor:pointer; }
+.mj-film-cta .mj-hint-big{ font-family:'Playfair Display', serif; font-style:italic; animation: mj-breathe 2.4s ease-in-out infinite; }
+@keyframes mj-breathe{ 50%{ opacity:.55; } }
+.mj-skip{ position:absolute; right:16px; bottom:22px; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.35); color:#fff; font-size:12px; letter-spacing:.08em; }
 @media (prefers-reduced-motion: reduce){ .mj-couple, .mj-gown, .mj-dust span, .mj-bell-ring, .mj-flame, .mj-arrow, .mj-enter{ animation:none !important; } }
 `;

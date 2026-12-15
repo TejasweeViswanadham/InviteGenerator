@@ -847,6 +847,9 @@ ALLOWED_IMAGE = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 ALLOWED_AUDIO = {"audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/x-m4a", "audio/mp4"}
 MAX_IMAGE = 6 * 1024 * 1024  # 6MB
 MAX_AUDIO = 12 * 1024 * 1024  # 12MB
+# Short opening videos for premium invites (e.g. a 3D or AI-made clip).
+ALLOWED_VIDEO = {"video/mp4", "video/webm", "video/quicktime"}
+MAX_VIDEO = 40 * 1024 * 1024  # 40MB
 
 
 async def _do_upload(
@@ -893,6 +896,11 @@ async def upload_photo(file: UploadFile = File(...), user: dict = Depends(get_cu
 @api_router.post("/upload/audio")
 async def upload_audio(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     return await _do_upload(file, user, "audio", ALLOWED_AUDIO, MAX_AUDIO)
+
+
+@api_router.post("/upload/video")
+async def upload_video(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    return await _do_upload(file, user, "video", ALLOWED_VIDEO, MAX_VIDEO)
 
 
 @api_router.get("/files/{path:path}")
