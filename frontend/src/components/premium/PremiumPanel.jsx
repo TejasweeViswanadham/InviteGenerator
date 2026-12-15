@@ -339,6 +339,16 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
                   </button>
                 ))}
               </div>
+              <div className="mt-3 border-t border-stone-200 pt-3" data-testid="premium-stage-couple">
+                <div className="text-xs text-stone-600">Couple on stage: a picture of a dancing couple with a transparent background (PNG), e.g. made with an AI image tool. Without one, the drawn couple dances.</div>
+                {w.stage_couple && (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                    <img src={fileUrl(w.stage_couple)} alt="" className="h-14 w-auto rounded bg-stone-800 p-1" />
+                    <Button type="button" variant="outline" size="sm" onClick={() => setWebsite({ stage_couple: "" })}>Use the drawing</Button>
+                  </div>
+                )}
+                <UploadButton label={w.stage_couple ? "Replace couple picture" : "Upload couple picture"} accept="image/png,image/webp" disabled={uploading} onFile={(f) => upload(f, (path) => setWebsite({ stage_couple: path }))} />
+              </div>
             </div>
           )}
           {(w.opener || "envelope") === "film" && (

@@ -127,7 +127,18 @@ function StageSparkle({ on, back, front, colors, ring }) {
         const a = Math.max(0, Math.sin(t / 1000 * g.sp + g.p));
         if (a > 0.05) star(xb, g.x, g.y, g.s * a, a * 0.9 * fade, g.c);
       }
+      // the round stage platform: a glossy top and a dark side
+      xb.globalCompositeOperation = "source-over";
       xb.globalAlpha = fade;
+      const side = H * 0.045;
+      const sideG = xb.createLinearGradient(0, cy, 0, cy + side);
+      sideG.addColorStop(0, "rgba(40,10,18,0.95)"); sideG.addColorStop(1, "rgba(10,2,6,0.95)");
+      xb.fillStyle = sideG;
+      xb.beginPath(); xb.ellipse(cx, cy + side, rx, ry, 0, 0, Math.PI); xb.lineTo(cx - rx, cy); xb.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true); xb.closePath(); xb.fill();
+      const topG = xb.createRadialGradient(cx, cy - ry * 0.3, 2, cx, cy, rx);
+      topG.addColorStop(0, `rgba(${ring},0.35)`); topG.addColorStop(0.6, "rgba(30,8,14,0.9)"); topG.addColorStop(1, "rgba(14,3,7,0.95)");
+      xb.fillStyle = topG;
+      xb.beginPath(); xb.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); xb.fill();
       ringArc(xb, Math.PI, Math.PI * 2, t);
       xb.globalAlpha = 1;
       // front: near side of the ring, foil, burst
@@ -231,61 +242,81 @@ function Leave({ leaving, children, className = "", testid, pos, style, palette 
 }
 
 // ============================================================ blow → stage
-// The couple's first dance: the groom as a black silhouette, the bride in a
-// glowing fairy ball gown (layered tulle, glitter), holding hands in a twirl.
-// The gown's blush tint follows the glitter palette (--gown2).
-const GOWN = "M186 140 L204 140 C218 190 250 232 296 266 C300 300 292 330 278 352 C262 372 236 388 204 392 C176 396 146 394 122 388 C134 328 160 228 186 140Z";
+// Fallback couple for the glitter stage (used until a couple picture is
+// added): a slow-dance embrace — the groom a black silhouette, head bowed to
+// the bride's; the bride in a full sparkling ball gown whose blush follows the
+// glitter palette (--gown2).
+const SKIRT = "M132 178 L166 178 C190 206 226 262 244 322 C252 350 248 372 232 382 C194 394 104 394 66 382 C50 372 46 350 54 322 C72 262 108 206 132 178Z";
 const GOWN_DOTS = (() => {
-  let seed = 7;
+  let seed = 11;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  return Array.from({ length: 90 }, () => ({ x: 130 + rnd() * 165, y: 160 + rnd() * 228, r: 0.6 + rnd() * 1.1, c: ["#FFFFFF", "#F6D37A", "#FFE9F0"][(rnd() * 3) | 0], d: rnd() * 3 }));
+  return Array.from({ length: 170 }, () => ({ x: 56 + rnd() * 188, y: 184 + rnd() * 202, r: 0.5 + rnd(), c: ["#FFFFFF", "#FFE6EE", "#F6D37A"][(rnd() * 3) | 0], d: rnd() * 3 }));
 })();
 const Couple = ({ className = "mj-couple", id = "a" }) => (
   <svg viewBox="0 0 300 400" className={className} aria-hidden>
     <defs>
-      <linearGradient id={`gw${id}`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#FFF6F8" /><stop offset="1" style={{ stopColor: "var(--gown2, #FFC9D9)" }} />
+      <radialGradient id={`gw${id}`} cx=".35" cy=".2" r=".95">
+        <stop offset="0" stopColor="#FFFFFF" /><stop offset=".5" stopColor="#FBF1F4" /><stop offset="1" style={{ stopColor: "var(--gown2, #E5B2C2)" }} />
+      </radialGradient>
+      <linearGradient id={`gf${id}`} x1="0" x2="1">
+        <stop offset="0" stopColor="#5a1a2a" stopOpacity=".22" /><stop offset=".45" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#5a1a2a" stopOpacity=".28" />
       </linearGradient>
-      <linearGradient id={`gt${id}`} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#FFFFFF" stopOpacity=".9" /><stop offset="1" style={{ stopColor: "var(--gown2, #FFD6E2)", stopOpacity: 0.35 }} />
-      </linearGradient>
-      <clipPath id={`gc${id}`}><path d={GOWN} /></clipPath>
+      <clipPath id={`gc${id}`}><path d={SKIRT} /></clipPath>
     </defs>
-    {/* groom */}
-    <g fill="#0B0507" className="mj-groom">
-      <ellipse cx="112" cy="68" rx="12" ry="15" transform="rotate(10 112 68)" />
-      <path d="M99 62 C99 48 112 45 122 51 C126 55 126 59 124 61 C116 55 106 55 99 63Z" />
-      <path d="M106 80 C108 86 110 90 110 94 L124 94 C122 88 120 84 120 78Z" />
-      <path d="M84 108 C90 96 102 92 110 92 L124 92 C134 94 142 100 144 110 C144 136 138 166 134 192 C138 208 140 222 138 232 L148 386 C154 390 162 392 164 395 L132 395 L126 300 C124 272 120 254 116 246 C112 254 108 272 106 300 L100 388 C104 391 106 393 104 396 L76 396 L84 300 C84 272 86 252 88 232 C88 222 90 208 92 192 C88 168 82 140 84 108Z" />
-      <path d="M85 108 C76 130 76 160 86 180 L94 178 C90 158 90 134 96 120Z" />
-      <path d="M136 98 C146 88 152 76 154 62 C156 48 158 36 162 22 C164 18 170 18 170 23 C168 36 166 50 164 64 C160 82 154 96 144 110Z" />
-      <circle cx="166" cy="20" r="4.5" />
+    <g fill="#0B0507">
+      <path d="M152 126 C160 114 172 108 182 108 L194 108 C206 110 216 118 220 132 C224 156 218 188 210 214 C206 232 204 250 204 262 L150 262 C150 230 150 190 150 160Z" />
+      <path d="M176 96 C178 102 180 106 180 110 L194 110 C192 104 190 100 190 94Z" />
+      <ellipse cx="180" cy="80" rx="12.5" ry="15.5" transform="rotate(-22 180 80)" />
+      <path d="M168 72 C168 58 182 54 192 62 C196 66 196 70 194 72 C186 66 176 66 168 74Z" />
+      <path d="M206 324 L216 388 L236 392 L224 322Z" />
     </g>
-    {/* bride */}
-    <g className="mj-bride">
-      <path className="mj-tulle" d="M184 142 C162 204 122 298 96 380 C150 398 230 398 286 372 C300 340 300 300 296 262 C256 232 226 196 206 142Z" fill={`url(#gt${id})`} opacity=".55" />
-      <g className="mj-gown">
-        <path d={GOWN} fill={`url(#gw${id})`} />
-        <g clipPath={`url(#gc${id})`}>
-          {GOWN_DOTS.map((d, i) => <circle key={i} className="mj-gdot" cx={d.x} cy={d.y} r={d.r} fill={d.c} style={{ animationDelay: `${d.d}s` }} />)}
-          <path d="M192 152 C202 226 232 298 272 350 M189 160 C188 246 180 320 168 392 M198 150 C232 214 264 258 294 288" stroke="var(--gown2, #F2B8C9)" strokeWidth="1" fill="none" opacity=".8" />
+    <g className="mj-gown">
+      <path d={SKIRT} fill={`url(#gw${id})`} />
+      <g clipPath={`url(#gc${id})`}>
+        <rect x="40" y="170" width="220" height="230" fill={`url(#gf${id})`} />
+        <g stroke="var(--gown2, #E2A9BC)" strokeWidth="1" fill="none" opacity=".75">
+          <path d="M142 182 C128 240 110 310 96 392" /><path d="M150 182 C148 250 150 320 152 394" /><path d="M158 182 C172 244 192 312 208 392" />
+          <path d="M136 182 C112 236 86 296 66 364" /><path d="M162 182 C188 236 214 296 234 364" />
         </g>
+        {GOWN_DOTS.map((d, i) => <circle key={i} className="mj-gdot" cx={d.x} cy={d.y} r={d.r} fill={d.c} style={{ animationDelay: `${d.d}s` }} />)}
       </g>
-      <path className="mj-tulle mj-tulle-b" d="M188 148 C178 214 152 298 130 382 C170 360 210 300 236 228 C222 206 206 182 198 148Z" fill={`url(#gt${id})`} opacity=".5" />
-      <path d="M184 104 C188 100 192 102 195 106 C198 102 204 100 210 104 C211 118 207 130 203 142 L187 142 C184 130 183 118 184 104Z" fill={`url(#gw${id})`} />
-      <path d="M186 141 L204 141" stroke="#F6D37A" strokeWidth="2" />
-      <ellipse cx="183" cy="106" rx="6" ry="4.5" fill="#FFFFFF" opacity=".75" />
-      <ellipse cx="211" cy="106" rx="6" ry="4.5" fill="#FFFFFF" opacity=".75" />
-      <g fill="#24131A">
-        <path d="M190 88 L199 88 L200 102 L189 102Z" />
-        <ellipse cx="195" cy="76" rx="10.5" ry="13" transform="rotate(-12 195 76)" />
-        <circle cx="204" cy="64" r="7" />
-        <path d="M186 106 C180 94 176 80 174 64 C172 50 170 38 168 26 L162 26 C162 40 164 54 166 68 C168 84 172 98 180 112Z" />
-        <path d="M209 106 C223 114 237 126 249 140 C253 144 251 150 246 148 C233 138 221 128 207 118Z" />
-      </g>
-      <path d="M188 66 C192 60 200 59 205 62" stroke="#F6D37A" strokeWidth="2" fill="none" />
-      <circle cx="196" cy="61" r="1.6" fill="#FFFFFF" />
     </g>
+    <path d="M134 136 C140 131 146 133 149 137 C152 133 158 131 164 136 C166 150 164 166 166 179 L132 179 C134 166 132 150 134 136Z" fill={`url(#gw${id})`} />
+    <path d="M131 178 Q149 185 167 178" stroke="#F6D37A" strokeWidth="1.5" fill="none" />
+    <g fill="#3B2026">
+      <path d="M143 114 L154 114 L156 132 L142 132Z" />
+      <ellipse cx="152" cy="100" rx="11" ry="13.5" transform="rotate(20 152 100)" />
+      <circle cx="142" cy="90" r="7.5" />
+      <path d="M159 138 C166 126 174 114 182 104 C185 101 189 104 187 107 C180 118 172 130 165 143Z" />
+      <path d="M134 140 C126 154 126 168 134 176 L139 172 C134 164 134 154 139 146Z" />
+    </g>
+    <path d="M141 86 C145 80 153 80 157 84" stroke="#F6D37A" strokeWidth="1.6" fill="none" />
+    <ellipse cx="133" cy="138" rx="5.5" ry="3.8" fill="#FFFFFF" opacity=".85" />
+    <ellipse cx="165" cy="138" rx="5.5" ry="3.8" fill="#FFFFFF" opacity=".85" />
+  </svg>
+);
+
+// Crystal strands hanging from the top of the stage, like a chandelier
+// curtain; some crystals catch the light.
+const CRYSTALS = (() => {
+  let seed = 3;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: 46 }, (_, i) => {
+    const x = 4 + (i / 45) * 292;
+    const u = (x - 150) / 150;
+    const len = 70 + (1 - u * u) * 60 + rnd() * 20; // longer in the middle
+    const beads = Array.from({ length: Math.floor(len / 9) }, (_, k) => ({ y: 6 + k * 9 + rnd() * 3, tw: rnd() < 0.18, d: rnd() * 3 }));
+    return { x, len, beads };
+  });
+})();
+const Crystals = () => (
+  <svg viewBox="0 0 300 160" preserveAspectRatio="none" className="mj-crystals" aria-hidden>
+    {CRYSTALS.map((c, i) => (
+      <g key={i}>
+        <line x1={c.x} y1="0" x2={c.x} y2={c.len} stroke="rgba(255,225,235,.28)" strokeWidth=".5" />
+        {c.beads.map((b, k) => <circle key={k} cx={c.x} cy={b.y} r={b.tw ? 1.3 : 0.8} className={b.tw ? "mj-cry-tw" : ""} fill={b.tw ? "#FFFFFF" : "rgba(255,220,232,.7)"} style={b.tw ? { animationDelay: `${b.d}s` } : undefined} />)}
+      </g>
+    ))}
   </svg>
 );
 
@@ -295,6 +326,8 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   const fxBack = useRef(null);
   const fxFront = useRef(null);
   const pal = paletteOf(w.glitter_palette);
+  // A couple picture (transparent PNG) can stand on the stage instead of the drawing.
+  const coupleImg = w.stage_couple ? fileUrl(w.stage_couple) : "";
   // A chosen colour story overrides the theme's colours inside the opener only.
   const palVars = pal ? { "--p": pal.curtain, "--pd": pal.deep, "--gl": pal.text, "--g": pal.glitter[1], "--gown2": pal.gown } : undefined;
   const [phase, setPhase] = useState("glitter"); // glitter | stage | ready
@@ -437,11 +470,23 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   return (
     <Leave leaving={leaving} pos={pos} testid="opener-blow" className="mj-blow" style={palVars} palette={pal?.id}>
       <div ref={rootRef} className={`mj-theatre ${stage ? "mj-open" : ""}`} onClick={enter} style={pal ? { "--mj-light": pal.light, "--mj-ring": pal.ring } : undefined}>
+        <div className="mj-haze" />
+        <Crystals />
         <div className="mj-spot" />
+        <span className="mj-beam mj-beam-l" /><span className="mj-beam mj-beam-r" />
         <div className="mj-floor" />
         <canvas ref={fxBack} className="mj-fx mj-fx-back" aria-hidden />
-        <Couple className="mj-couple mj-couple-ref" id="r" />
-        <Couple />
+        {coupleImg ? (
+          <>
+            <img src={coupleImg} alt="" className="mj-couple mj-couple-ref mj-couple-img" />
+            <img src={coupleImg} alt="" className="mj-couple mj-couple-img" data-testid="stage-couple-img" />
+          </>
+        ) : (
+          <>
+            <Couple className="mj-couple mj-couple-ref" id="r" />
+            <Couple />
+          </>
+        )}
         <canvas ref={fxFront} className="mj-fx mj-fx-front" aria-hidden data-testid="stage-sparkle" />
         <StageSparkle on={stage} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
         <div className="mj-stage-text">
@@ -907,6 +952,21 @@ export const MAGIC_CSS = `
   transform-origin:50% 100%; filter: drop-shadow(0 0 1.5px rgba(255,230,170,.95)) drop-shadow(0 0 16px rgba(255,214,150,.45)); z-index:1; }
 .mj-open .mj-spot, .mj-open .mj-floor, .mj-open .mj-couple{ opacity:1; }
 .mj-open .mj-couple{ animation: mj-waltz 6s ease-in-out infinite 2s; }
+.mj-haze{ position:absolute; inset:-10%; opacity:0; transition: opacity 2s ease .6s; filter: blur(22px); pointer-events:none;
+  background: radial-gradient(40% 25% at 30% 45%, rgba(var(--mj-ring, 255,130,160),.28), transparent 70%), radial-gradient(35% 22% at 72% 60%, rgba(var(--mj-ring, 255,130,160),.22), transparent 70%), radial-gradient(50% 20% at 50% 85%, rgba(var(--mj-light, 255,220,230),.22), transparent 70%);
+  animation: mj-drift 14s ease-in-out infinite alternate; }
+.mj-open .mj-haze{ opacity:1; }
+@keyframes mj-drift{ to{ transform: translate(4%, -3%) scale(1.06); } }
+.mj-crystals{ position:absolute; left:0; right:0; top:0; height:30%; width:100%; opacity:0; transition: opacity 1.6s ease 1s; pointer-events:none; }
+.mj-open .mj-crystals{ opacity:.85; }
+.mj-cry-tw{ animation: mj-twinkle 1.4s ease-in-out infinite alternate; }
+.mj-beam{ position:absolute; bottom:12%; width:16%; height:120%; opacity:0; transform-origin:50% 100%; filter: blur(3px); mix-blend-mode: screen; pointer-events:none;
+  background: linear-gradient(0deg, rgba(var(--mj-ring, 255,130,160),.55), rgba(var(--mj-ring, 255,130,160),.12) 60%, transparent); transition: opacity 1.4s ease 1.2s; }
+.mj-beam-l{ left:42%; transform: rotate(-24deg); }
+.mj-beam-r{ left:42%; transform: rotate(26deg); }
+.mj-open .mj-beam{ opacity:.9; animation: mj-shimmer 3.6s ease-in-out infinite alternate 2s; }
+@keyframes mj-shimmer{ to{ opacity:.55; } }
+.mj-couple-img{ height:auto; object-fit:contain; }
 .mj-fx{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
 .mj-fx-front{ z-index:1; }
 /* The couple's reflection on the polished floor. */
