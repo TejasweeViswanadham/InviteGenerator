@@ -80,6 +80,9 @@ THEMES.ruby = { label: "Ruby & Champagne", primary: "#8B1028", primaryDark: "#2A
 THEMES.rouge = { label: "Rouge", primary: "#8E0F24", primaryDark: "#3A040D", gold: "#D9A6A0", goldLight: "#F7E9E5", paper: "#F7EEEA", ink: "#2B0A10" };
 THEMES.noir = { label: "Noir & Champagne", primary: "#1C1C1C", primaryDark: "#0A0A0A", gold: "#C8B08A", goldLight: "#F1E9DC", paper: "#F3EFE8", ink: "#151515" };
 THEMES.bleu = { label: "Bleu Nuit", primary: "#1F2D52", primaryDark: "#0C1430", gold: "#B9C6E4", goldLight: "#EEF1F8", paper: "#F2F4F8", ink: "#121A30" };
+THEMES.champagne = { label: "Champagne & Black", primary: "#6B5530", primaryDark: "#15110A", gold: "#E3C98E", goldLight: "#F7EBCB", paper: "#120F09", ink: "#F2EAD8" };
+THEMES.rosegold = { label: "Blush & Rose Gold", primary: "#9E4B5B", primaryDark: "#2B0F16", gold: "#E8B4A0", goldLight: "#F8E1D7", paper: "#1A0B10", ink: "#F5E6E0" };
+THEMES.sapphire = { label: "Sapphire & Silver", primary: "#1F3A7A", primaryDark: "#070F26", gold: "#C9D3E8", goldLight: "#EEF2FA", paper: "#0A1228", ink: "#E9EEF8" };
 THEMES.film = { label: "Rose & Cream", primary: "#9F1239", primaryDark: "#4C0519", gold: "#D4A373", goldLight: "#FAEDCD", paper: "#FEFAE0", ink: "#3A2E2A" };
 THEMES.polaroid = { label: "Sage & Sand", primary: "#5F7A61", primaryDark: "#2F4231", gold: "#C9A27A", goldLight: "#EFE3CF", paper: "#FAF7F0", ink: "#2F3A30" };
 
@@ -765,7 +768,13 @@ const jaadu = (id, name, fromId, theme, opener, effects, couple, over = {}) => {
 };
 PREMIUM_TEMPLATES.push(...[
   jaadu("premium-jaadu-ruby", "Ruby Hour · Ruby & Champagne", "premium-midnight-emerald", "ruby", "blow", ["sparkles"],
-    ["Anaya Sethi", "Vir Malhotra"], { signature: "theatre", invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
+    ["Anaya Sethi", "Vir Malhotra"], { signature: "theatre", glitter_palette: "ruby", invocation: "An evening in ruby and gold", story_title: "Our first dance", story_quote: "One song, and the whole room disappeared." }),
+  jaadu("premium-jaadu-champagne", "Champagne Hour · Champagne & Black", "premium-midnight-emerald", "champagne", "blow", ["sparkles"],
+    ["Zoya Rizvi", "Aarav Khanna"], { signature: "theatre", glitter_palette: "champagne", invocation: "An evening of champagne and gold", story_title: "Our first dance", story_quote: "Under a thousand golden lights, it was only ever you." }),
+  jaadu("premium-jaadu-blush", "Blush Hour · Blush & Rose Gold", "premium-midnight-emerald", "rosegold", "blow", ["petals"],
+    ["Meera Iyer", "Nikhil Rao"], { signature: "theatre", glitter_palette: "blush", invocation: "An evening in blush and rose gold", story_title: "Our first dance", story_quote: "Some love stories are written in pink and gold." }),
+  jaadu("premium-jaadu-sapphire", "Sapphire Night · Sapphire & Silver", "premium-midnight-emerald", "sapphire", "blow", ["sparkles"],
+    ["Ishita Bose", "Rohan Sen"], { signature: "theatre", glitter_palette: "sapphire", invocation: "A night under silver stars", story_title: "Our first dance", story_quote: "We danced until the stars came out to watch." }),
   jaadu("premium-jaadu-ghunghat", "Ghunghat · Kumkum & Gold", "premium-royal-rajwada", "rajwada", "veil", ["petals"],
     ["Gauri Rathore", "Aditya Singh"], { signature: "mehendi" }),
   jaadu("premium-jaadu-ghanti", "Mandir Ghanti · Tanjore Gold", "premium-tanjore-kalyanam", "tanjore", "bells", ["flowers"],

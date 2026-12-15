@@ -16,7 +16,7 @@ import { OPENERS } from "@/components/premium/Openers";
 import { PREMIUM_DESIGNS } from "@/components/premium/designs";
 import { firstName } from "@/components/premium/helpers";
 import { DRESS_COLORS, suggestHashtag } from "@/components/premium/Extras";
-import { MAGIC_ICONS } from "@/components/premium/Magic";
+import { GLITTER_PALETTES, MAGIC_ICONS } from "@/components/premium/Magic";
 import { SIGNATURE_OPTIONS } from "@/components/premium/Signatures";
 
 const SEALS = [
@@ -325,6 +325,22 @@ export default function PremiumPanel({ data, set, setWebsite, musicPresets, need
             ))}
           </div>
           <p className="mt-1.5 text-xs text-stone-500">Use “Replay” above the preview to watch it again.</p>
+          {w.opener === "blow" && (
+            <div className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3" data-testid="premium-glitter-settings">
+              <div className="mb-2 text-xs text-stone-600">Glitter colours</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[{ id: "", label: "Match theme", glitter: [] }, ...GLITTER_PALETTES].map((g) => (
+                  <button key={g.id || "theme"} type="button" onClick={() => setWebsite({ glitter_palette: g.id })}
+                    className={`rounded-lg border-2 px-2 py-2 text-left text-[11px] ${(w.glitter_palette || "") === g.id ? "border-[#1A1A1A] bg-white" : "border-stone-200"}`} data-testid={`premium-glitter-${g.id || "theme"}`}>
+                    <div className="mb-1 flex h-4 items-center gap-0.5">
+                      {g.id ? <><span className="h-4 w-4 rounded-full" style={{ background: g.curtain }} />{g.glitter.slice(0, 3).map((c) => <span key={c} className="h-2.5 w-2.5 rounded-full border border-stone-200" style={{ background: c }} />)}</> : <span className="text-stone-400">theme</span>}
+                    </div>
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {(w.opener || "envelope") === "film" && (
             <div className="mt-3 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3" data-testid="premium-film-settings">
               <div className="text-xs text-stone-600">A short vertical clip (9:16, 5–15 seconds, MP4). Guests see its first frame, tap, and it plays before the invitation opens.</div>

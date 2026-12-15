@@ -51,7 +51,7 @@ export const COLLECTIONS = [
     tagline: "Invites your guests play with",
     about: "Guests blow away glitter to raise the curtain, lift the bride's veil, shake their phone to ring temple bells, tilt to look around a 3D mandap or light sparklers with a swipe. Every one also works with a simple tap.",
     colors: ["#8B1028", "#D9B26A", "#12060A"],
-    templates: ["premium-jaadu-ruby", "premium-jaadu-ghunghat", "premium-jaadu-ghanti", "premium-jaadu-mandap", "premium-jaadu-phuljhadi"],
+    templates: ["premium-jaadu-ruby", "premium-jaadu-champagne", "premium-jaadu-blush", "premium-jaadu-sapphire", "premium-jaadu-ghunghat", "premium-jaadu-ghanti", "premium-jaadu-mandap", "premium-jaadu-phuljhadi"],
   },
 ];
 

@@ -27,6 +27,143 @@ const cssVar = (el, name, fallback) => (el && getComputedStyle(el).getPropertyVa
 const names = (w) => `${first(w.bride)} & ${first(w.groom)}`;
 const dateCity = (w) => [w.date_label, w.city].filter(Boolean).join(" · ");
 
+// Colour stories for the "blow the glitter" stage. Each sets the curtain,
+// the glitter, the spotlight and the glowing dance-floor ring.
+export const GLITTER_PALETTES = [
+  { id: "ruby", label: "Ruby & gold", curtain: "#8E0F24", deep: "#2A0509", text: "#F6E3B4", glitter: ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF6F8E", "#C2185B"], light: "255,226,190", ring: "255,110,150" },
+  { id: "champagne", label: "Champagne gold", curtain: "#7A6235", deep: "#140F07", text: "#F7EBCB", glitter: ["#FFF4D6", "#F3D48C", "#FFFFFF", "#D8B26A", "#FFE7A3"], light: "255,240,205", ring: "255,214,140" },
+  { id: "blush", label: "Blush & rose gold", curtain: "#B0566B", deep: "#2A0E16", text: "#FFE4EC", glitter: ["#FFE4EC", "#F7B6C8", "#FFFFFF", "#E8B4A0", "#FF8FB1"], light: "255,224,234", ring: "255,150,190" },
+  { id: "sapphire", label: "Sapphire & silver", curtain: "#1F3A7A", deep: "#060C20", text: "#E8F0FF", glitter: ["#E8F0FF", "#B8C8EE", "#FFFFFF", "#7FA6FF", "#D6E2FF"], light: "220,232,255", ring: "140,180,255" },
+  { id: "emerald", label: "Emerald & gold", curtain: "#0F5132", deep: "#04140D", text: "#F3E7C4", glitter: ["#FFF4D6", "#E9C46A", "#FFFFFF", "#5FD39A", "#B8F0D0"], light: "235,245,215", ring: "120,230,170" },
+];
+const paletteOf = (id) => GLITTER_PALETTES.find((x) => x.id === id);
+
+// Sparkle on the stage once the curtain rises: gold foil flakes that drift
+// down through the spotlight and flash as they turn, star glints, a glowing
+// ring of light on the dance floor with lights running round it, and a burst
+// of sparkles at the moment the curtain opens. Two canvases: one behind the
+// couple (back of the ring, glints) and one in front (front of the ring,
+// falling foil, the burst).
+function StageSparkle({ on, back, front, colors, ring }) {
+  useEffect(() => {
+    if (!on) return undefined;
+    const cb = back.current;
+    const cf = front.current;
+    if (!cb || !cf) return undefined;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cf.clientWidth;
+    const H = cf.clientHeight;
+    [cb, cf].forEach((c) => { c.width = W * dpr; c.height = H * dpr; c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); });
+    const xb = cb.getContext("2d");
+    const xf = cf.getContext("2d");
+    const pick = () => colors[(Math.random() * colors.length) | 0];
+    const cx = W / 2;
+    const cy = H * 0.872;
+    const rx = Math.min(W * 0.38, 190);
+    const ry = rx * 0.2;
+    // Foil flakes fall mostly inside the spotlight cone.
+    const flake = (y) => {
+      const t = Math.random();
+      const spread = (0.08 + t * 0.34) * W;
+      return { x: cx + (Math.random() * 2 - 1) * spread, y: y ?? -10 - Math.random() * H, vy: 0.35 + Math.random() * 0.9, vx: (Math.random() - 0.5) * 0.25,
+        a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.12, w: 2 + Math.random() * 3.5, h: 1 + Math.random() * 1.6, c: pick(), sw: Math.random() * 6.28 };
+    };
+    const flakes = Array.from({ length: Math.round(Math.min(220, W * 0.45)) }, () => flake(Math.random() * H));
+    const glints = Array.from({ length: 26 }, () => ({ x: cx + (Math.random() * 2 - 1) * W * 0.42, y: H * (0.08 + Math.random() * 0.75), p: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4, s: 4 + Math.random() * 9, c: pick() }));
+    const burst = Array.from({ length: 120 }, () => {
+      const a = -Math.PI * (0.1 + Math.random() * 0.8);
+      const v = 2 + Math.random() * 6;
+      return { x: cx + (Math.random() - 0.5) * rx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: pick() };
+    });
+    const star = (ctx, x, y, s, alpha, c) => {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.stroke();
+      ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(x - s * 0.45, y - s * 0.45); ctx.lineTo(x + s * 0.45, y + s * 0.45); ctx.moveTo(x + s * 0.45, y - s * 0.45); ctx.lineTo(x - s * 0.45, y + s * 0.45); ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.28); ctx.fill();
+    };
+    const ringArc = (ctx, from, to, t) => {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const pulse = 0.75 + 0.25 * Math.sin(t / 600);
+      ctx.shadowColor = `rgba(${ring},0.9)`;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = `rgba(${ring},${0.75 * pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, from, to); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(255,255,255,${0.55 * pulse})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, from, to); ctx.stroke();
+      // lights running round the ring
+      for (let k = 0; k < 10; k++) {
+        const a = ((t / 2600) * 6.28 + (k / 10) * 6.28) % 6.28;
+        const inside = from === 0 ? a < Math.PI : a >= Math.PI;
+        if (!inside) continue;
+        const x = cx + Math.cos(a) * rx;
+        const y = cy + Math.sin(a) * ry;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+        g.addColorStop(0, "rgba(255,255,255,0.95)");
+        g.addColorStop(1, `rgba(${ring},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.28); ctx.fill();
+      }
+      ctx.restore();
+    };
+    const t0 = performance.now();
+    let raf;
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const t = now - t0;
+      const fade = Math.min(1, t / 1200);
+      xb.clearRect(0, 0, W, H);
+      xf.clearRect(0, 0, W, H);
+      // back: glints and the far side of the ring
+      xb.globalCompositeOperation = "lighter";
+      for (const g of glints) {
+        const a = Math.max(0, Math.sin(t / 1000 * g.sp + g.p));
+        if (a > 0.05) star(xb, g.x, g.y, g.s * a, a * 0.9 * fade, g.c);
+      }
+      xb.globalAlpha = fade;
+      ringArc(xb, Math.PI, Math.PI * 2, t);
+      xb.globalAlpha = 1;
+      // front: near side of the ring, foil, burst
+      xf.globalAlpha = fade;
+      ringArc(xf, 0, Math.PI, t);
+      for (const f of flakes) {
+        f.y += f.vy; f.sw += 0.02; f.x += f.vx + Math.sin(f.sw) * 0.25; f.a += f.va;
+        if (f.y > H + 10) Object.assign(f, flake(-10));
+        const flash = Math.abs(Math.cos(f.a));
+        xf.save();
+        xf.translate(f.x, f.y);
+        xf.rotate(f.a * 0.5);
+        xf.globalAlpha = (0.35 + 0.65 * flash) * fade;
+        xf.fillStyle = flash > 0.92 ? "#FFFFFF" : f.c;
+        xf.fillRect(-f.w / 2, -f.h / 2, f.w * (0.25 + 0.75 * flash), f.h);
+        xf.restore();
+      }
+      if (t < 2600) {
+        xf.globalCompositeOperation = "lighter";
+        for (const b of burst) {
+          if (b.life <= 0) continue;
+          b.x += b.vx; b.y += b.vy; b.vy += 0.07; b.vx *= 0.985; b.life -= 0.012;
+          xf.globalAlpha = Math.max(0, b.life);
+          xf.fillStyle = b.c;
+          xf.beginPath(); xf.arc(b.x, b.y, 1.6, 0, 6.28); xf.fill();
+        }
+        xf.globalCompositeOperation = "source-over";
+      }
+      xf.globalAlpha = 1;
+    };
+    if (!reduced()) raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 // One AudioContext per page, created on a tap (browsers require a gesture).
 let sharedAudio = null;
 const audio = () => {
@@ -89,14 +226,14 @@ async function askMotion() {
   } catch { /* declined: taps still work */ }
 }
 
-function Leave({ leaving, children, className = "", testid, pos }) {
-  return <div className={`${pos} inset-0 z-50 overflow-hidden mj-root ${leaving ? "mj-leaving" : ""} ${className}`} data-testid={testid}>{children}</div>;
+function Leave({ leaving, children, className = "", testid, pos, style, palette }) {
+  return <div className={`${pos} inset-0 z-50 overflow-hidden mj-root ${leaving ? "mj-leaving" : ""} ${className}`} style={style} data-testid={testid} data-palette={palette}>{children}</div>;
 }
 
 // ============================================================ blow → stage
 // The couple's first dance, as one backlit silhouette (gold rim light in CSS).
-const Couple = () => (
-  <svg viewBox="0 0 300 400" className="mj-couple" aria-hidden>
+const Couple = ({ className = "mj-couple" }) => (
+  <svg viewBox="0 0 300 400" className={className} aria-hidden>
     <g fill="#0B0507">
       <path className="mj-veilflow" d="M164 64 C196 70 214 104 224 150 C232 190 252 222 280 236 C246 242 222 212 212 172 C202 132 190 100 162 80Z" opacity=".45" />
       <ellipse cx="122" cy="66" rx="12.5" ry="15.5" transform="rotate(18 122 66)" />
@@ -122,6 +259,11 @@ const Couple = () => (
 function BlowStage({ w, pos, onStart, onDone, greeting }) {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
+  const fxBack = useRef(null);
+  const fxFront = useRef(null);
+  const pal = paletteOf(w.glitter_palette);
+  // A chosen colour story overrides the theme's colours inside the opener only.
+  const palVars = pal ? { "--p": pal.curtain, "--pd": pal.deep, "--gl": pal.text, "--g": pal.glitter[1] } : undefined;
   const [phase, setPhase] = useState("glitter"); // glitter | stage | ready
   const [leaving, setLeaving] = useState(false);
   const [mic, setMic] = useState("idle"); // idle | listening | off
@@ -142,7 +284,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
     c.height = H * dpr;
     const ctx = c.getContext("2d");
     ctx.scale(dpr, dpr);
-    const palette = [cssVar(root, "--gl", "#F3DC9B"), cssVar(root, "--g", "#D4AF5A"), "#FFFFFF", cssVar(root, "--p", "#7F1022")];
+    const palette = pal ? pal.glitter : [cssVar(root, "--gl", "#F3DC9B"), cssVar(root, "--g", "#D4AF5A"), "#FFFFFF", cssVar(root, "--p", "#7F1022")];
     const n = Math.min(3200, Math.round((W * H) / 110));
     const ps = Array.from({ length: n }, () => ({
       x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, s: 1 + Math.random() * 2.6,
@@ -197,7 +339,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (phase !== "stage") return undefined;
@@ -260,12 +402,15 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
   };
   const stage = phase !== "glitter";
   return (
-    <Leave leaving={leaving} pos={pos} testid="opener-blow" className="mj-blow">
-      <div ref={rootRef} className={`mj-theatre ${stage ? "mj-open" : ""}`} onClick={enter}>
+    <Leave leaving={leaving} pos={pos} testid="opener-blow" className="mj-blow" style={palVars} palette={pal?.id}>
+      <div ref={rootRef} className={`mj-theatre ${stage ? "mj-open" : ""}`} onClick={enter} style={pal ? { "--mj-light": pal.light, "--mj-ring": pal.ring } : undefined}>
         <div className="mj-spot" />
         <div className="mj-floor" />
-        <div className="mj-dust">{Array.from({ length: 18 }).map((_, i) => <span key={i} style={{ left: `${30 + Math.random() * 40}%`, animationDelay: `${Math.random() * 4}s` }} />)}</div>
+        <canvas ref={fxBack} className="mj-fx mj-fx-back" aria-hidden />
+        <Couple className="mj-couple mj-couple-ref" />
         <Couple />
+        <canvas ref={fxFront} className="mj-fx mj-fx-front" aria-hidden data-testid="stage-sparkle" />
+        <StageSparkle on={stage} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
         <div className="mj-stage-text">
           {greeting && <div className="mj-greet">{greeting}</div>}
           <div className="mj-small">Together with their families</div>
@@ -720,15 +865,21 @@ export const MAGIC_CSS = `
 @keyframes mj-pulse{ 0%,100%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--gl) 40%, transparent);} 50%{ box-shadow:0 0 0 10px transparent; } }
 
 /* blow → stage */
-.mj-theatre{ position:absolute; inset:0; background: radial-gradient(ellipse at 50% 30%, #2A0A0E, #0A0204 75%); }
+.mj-theatre{ position:absolute; inset:0; background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--pd) 95%, #fff), color-mix(in srgb, var(--pd) 30%, #000) 75%); }
 .mj-spot{ position:absolute; left:50%; top:-10%; width:120%; height:110%; transform:translateX(-50%); opacity:0; z-index:1;
-  background: linear-gradient(180deg, rgba(255,240,210,.55), rgba(255,220,170,.18) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 84% 100%, 16% 100%); filter: blur(6px); transition: opacity 1.2s ease .8s; }
+  background: linear-gradient(180deg, rgba(var(--mj-light, 255,240,210),.55), rgba(var(--mj-light, 255,220,170),.18) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 84% 100%, 16% 100%); filter: blur(6px); transition: opacity 1.2s ease .8s; }
 .mj-floor{ position:absolute; left:50%; bottom:12%; width:78%; height:70px; transform:translateX(-50%); border-radius:50%; opacity:0;
-  background: radial-gradient(ellipse, rgba(255,236,200,.75), rgba(255,200,140,.2) 55%, transparent 72%); transition: opacity 1.2s ease 1s; }
+  background: radial-gradient(ellipse, rgba(var(--mj-light, 255,236,200),.75), rgba(var(--mj-light, 255,200,140),.2) 55%, transparent 72%); transition: opacity 1.2s ease 1s; }
 .mj-couple{ position:absolute; left:50%; bottom:13%; width:min(64%, 260px); transform:translateX(-50%); opacity:0; transition: opacity 1.2s ease 1.1s;
   transform-origin:50% 100%; filter: drop-shadow(0 0 1.5px rgba(255,230,170,.95)) drop-shadow(0 0 16px rgba(255,214,150,.45)); z-index:1; }
 .mj-open .mj-spot, .mj-open .mj-floor, .mj-open .mj-couple{ opacity:1; }
 .mj-open .mj-couple{ animation: mj-waltz 6s ease-in-out infinite 2s; }
+.mj-fx{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+.mj-fx-front{ z-index:1; }
+/* The couple's reflection on the polished floor. */
+.mj-couple-ref{ transform: translateX(-50%) scaleY(-1) !important; transform-origin:50% 100%; bottom:calc(13% - 2px); opacity:0 !important; filter:blur(1.5px) !important;
+  -webkit-mask: linear-gradient(to top, rgba(0,0,0,.35), transparent 30%); mask: linear-gradient(to top, rgba(0,0,0,.35), transparent 30%); animation:none !important; }
+.mj-open .mj-couple-ref{ opacity:.55 !important; transition: opacity 1.4s ease 1.4s; }
 @keyframes mj-waltz{ 0%,100%{ transform:translateX(-50%) rotate(-1.5deg); } 50%{ transform:translateX(-49%) rotate(1.5deg); } }
 .mj-gown{ transform-origin:0 0; transform-box: fill-box; } .mj-veilflow{ transform-origin:0 0; transform-box: fill-box; }
 .mj-open .mj-veilflow{ animation: mj-veil 3.2s ease-in-out infinite 1.8s; }
