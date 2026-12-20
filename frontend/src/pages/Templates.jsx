@@ -4,6 +4,7 @@ import Nav from "@/components/Nav";
 import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
 import TemplatePreview from "@/components/TemplatePreview";
+import PremiumSite from "@/components/premium/PremiumSite";
 import api from "@/lib/api";
 import { DRAFT_ID, isSignedIn, startDraft } from "@/lib/draft";
 import { TEMPLATES, EVENT_TYPES, LANGUAGES, OCCASIONS, occasionOf, hasIndicScript, withIndicFallback } from "@/lib/templates";
@@ -300,11 +301,17 @@ function FilterRow({ label, children, testid }) {
 
 export const metaOf = (t) => [t.premium ? "Wedding website" : eventLabel(t), fnLabel(t) && occasionOf(t) !== "wedding" ? fnLabel(t) : "", styleLabel(t.designStyle || designStyleOf(t))].filter(Boolean).join(" · ");
 
-// The design itself, drawn the same way for every card: free cards show the
-// real invitation; premium ones show the website's opening card.
+// The design itself: free cards show the real invitation; premium ones show
+// a miniature of the website's first screen in its own design and colours.
 export function TemplateThumb({ tpl }) {
   return tpl.premium ? (
-    <ScaledBox width={300} height={400}><div style={{ width: 300 }}><PremiumCardPreview tpl={tpl} badge={false} /></div></ScaledBox>
+    <div className="pointer-events-none" aria-hidden data-testid="premium-mini">
+      <ScaledBox width={390} height={520}>
+        <div style={{ width: 390, height: 520, overflow: "hidden", position: "relative" }}>
+          <PremiumSite data={{ ...tpl.data, effects: [], website: { ...tpl.data.website, blessings_wall: false } }} embedded skipIntro />
+        </div>
+      </ScaledBox>
+    </div>
   ) : (
     <ScaledBox width={600} height={800}><InviteCanvas data={{ ...tpl.data, event_type: tpl.event_type }} /></ScaledBox>
   );
