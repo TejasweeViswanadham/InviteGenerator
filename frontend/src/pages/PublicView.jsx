@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { CalendarDays, Clock, MapPin, Navigation } from "lucide-react";
+import { themeOf } from "@/lib/premium";
 
 export default function PublicView() {
   const { shareId } = useParams();
@@ -131,8 +132,9 @@ export default function PublicView() {
     return (
       <>
         <PremiumSite data={data} rsvpSlot={rsvpBlock} shareLink={window.location.href.split("?")[0]} shareId={shareId} guestName={guestName} />
-        <div className="flex justify-center bg-[#FAF9F6] px-4 pb-12">
-          <CreateYourOwn eventType={data.event_type} />
+        {/* The strip under the invite takes the invite's own background colour. */}
+        <div className="flex justify-center px-4 pb-24" style={{ background: themeOf(data.theme).paper }}>
+          <CreateYourOwn eventType={data.event_type} dark={isDark(themeOf(data.theme).paper)} />
         </div>
         <BackToEditor />
       </>
@@ -200,6 +202,12 @@ export default function PublicView() {
     </div>
   );
 }
+
+// True for dark colours (so text on them should be light).
+const isDark = (hex) => {
+  const n = parseInt((hex || "#ffffff").replace("#", ""), 16);
+  return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) < 110;
+};
 
 const mapsLink = (venue) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 

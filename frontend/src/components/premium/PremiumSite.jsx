@@ -82,11 +82,11 @@ export default function PremiumSite({ data, embedded = false, rsvpSlot = null, s
   return (
     <div
       // In the editor frame, keep the closed envelope to one screen instead of the page's full length.
-      className={`relative ps-root ps-design-${design.id || "sacred"} ${embedded ? "ps-embedded" : ""} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
+      className={`relative ps-root ps-design-${design.id || "sacred"} ${site.look ? `ps-look-${site.look}` : ""} ${embedded ? "ps-embedded" : ""} ${night ? "ps-night" : ""} ${embedded && introShowing ? "h-full overflow-y-hidden" : "min-h-full"}`}
       style={{ ...vars, ...(embedded && design.fullscreen ? { "--screen-h": "560px" } : {}), background: "var(--paper)", color: "var(--ink)", fontFamily: "'Cormorant Garamond', serif" }}
       data-testid="premium-site"
     >
-      <style>{ROOT_CSS + PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + (sig.Events ? SIGNATURE_CSS : "") + NIGHT_CSS}</style>
+      <style>{ROOT_CSS + LOOK_CSS + PREMIUM_CSS + OPENER_CSS + MAGIC_CSS + SURPRISES_CSS + (design.css || "") + (sig.Events ? SIGNATURE_CSS : "") + NIGHT_CSS}</style>
       <div className="ps-pattern pointer-events-none absolute inset-0" />
       <EffectsLayer effects={data.effects || []} contained={embedded} />
 
@@ -298,6 +298,26 @@ function QuickNav({ w, rsvp }) {
     </nav>
   );
 }
+
+// Looks: one colour story over any design (website.look).
+//   velvet — rich velvet in the theme's own colour, gold-edged dark cards,
+//            ivory text; no cream or white boxes. Used by the "Hour" invites.
+const LOOK_CSS = `
+.ps-look-velvet{ background-color: color-mix(in srgb, var(--p) 30%, var(--pd)) !important; color:var(--ink) !important;
+  background-image: radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, var(--p) 55%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 2px, transparent 2px 9px),
+    radial-gradient(160% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.35) 100%) !important; }
+.ps-look-velvet .ps-pattern{ opacity:.18 !important; }
+.ps-look-velvet .ps-card{ background: linear-gradient(180deg, color-mix(in srgb, var(--p) 32%, var(--pd)), color-mix(in srgb, var(--pd) 80%, #000)) !important; color:var(--ink) !important;
+  border:1px solid color-mix(in srgb, var(--g) 70%, transparent) !important; box-shadow: 0 12px 30px rgba(0,0,0,.35) !important; --p: var(--gl) !important; }
+.ps-look-velvet .bw-note{ background: color-mix(in srgb, var(--pd) 80%, #000) !important; color:var(--ink) !important; border-color: color-mix(in srgb, var(--g) 55%, transparent) !important; }
+.ps-look-velvet .fc-half{ background: color-mix(in srgb, var(--p) 45%, var(--pd)) !important; }
+.ps-look-velvet .fc-top{ background: linear-gradient(color-mix(in srgb, var(--pd) 80%, #000), color-mix(in srgb, var(--p) 45%, var(--pd))) !important; }
+.ps-look-velvet .ps-hashtag{ background: transparent !important; color:var(--gl) !important; border:1px solid var(--g) !important; }
+.ps-look-velvet .ps-btn-outline{ color:var(--gl) !important; border-color:var(--g) !important; }
+.ps-look-velvet .ps-quicknav{ background: color-mix(in srgb, var(--pd) 85%, transparent); }
+.ps-look-velvet .ps-quicknav button{ color:var(--ink); }
+`;
 
 // "clip" hides sideways overflow without turning the page into its own scroll
 // box, so sticky sections (the mandap walk) still work; "hidden" is the fallback.

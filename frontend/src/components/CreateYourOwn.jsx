@@ -13,7 +13,7 @@ const OCCASION = {
 
 // Every invite a guest opens is a chance to win a new host. Shown on the
 // guest page (never in the owner's "Preview as guest" tab).
-export default function CreateYourOwn({ eventType, variant = "footer" }) {
+export default function CreateYourOwn({ eventType, variant = "footer", dark = false }) {
   if (new URLSearchParams(window.location.search).get("preview")) return null;
   const to = `/templates?type=${encodeURIComponent(eventType || "wedding")}&ref=invite`;
   const occasion = OCCASION[eventType] || "celebration";
@@ -35,13 +35,13 @@ export default function CreateYourOwn({ eventType, variant = "footer" }) {
 
   return (
     <div className="mt-14 w-full max-w-md text-center" data-testid="cta-footer">
-      <div className="mx-auto mb-5 h-px w-16 bg-stone-300" />
-      <p className="text-sm text-stone-600">
+      <div className={`mx-auto mb-5 h-px w-16 ${dark ? "bg-white/25" : "bg-stone-300"}`} />
+      <p className={`text-sm ${dark ? "text-white/70" : "text-stone-600"}`}>
         Loved this invitation? Make one for your {occasion} — free.
       </p>
       <Link
         to={to}
-        className="mt-3 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-5 py-2.5 text-sm text-stone-800 hover:border-[#D97757] hover:text-[#D97757]"
+        className={`mt-3 inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm hover:border-[#D97757] hover:text-[#D97757] ${dark ? "border-white/30 bg-transparent text-white/90" : "border-stone-300 bg-white text-stone-800"}`}
       >
         <Sparkles className="h-4 w-4 text-[#D97757]" /> Create your own with InviteCraft
       </Link>
