@@ -30,7 +30,7 @@ const dateCity = (w) => [w.date_label, w.city].filter(Boolean).join(" · ");
 // Colour stories for the "blow the glitter" stage. Each sets the curtain,
 // the glitter, the spotlight and the glowing dance-floor ring.
 export const GLITTER_PALETTES = [
-  { id: "ruby", gown: "#FFC9D9", label: "Ruby & gold", curtain: "#8E0F24", deep: "#2A0509", text: "#F6E3B4", glitter: ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF6F8E", "#C2185B"], light: "255,226,190", ring: "255,110,150" },
+  { id: "ruby", gown: "#FFC9D9", label: "Ruby red", curtain: "#8E0F24", deep: "#2A0509", text: "#F6E3B4", glitter: ["#E0102F", "#B3001B", "#FF2A44", "#8E0016", "#FF4D5E", "#C8102E"], flash: "#FFE3E8", light: "255,214,218", ring: "255,40,70" },
   { id: "champagne", gown: "#FBE3B2", label: "Champagne gold", curtain: "#7A6235", deep: "#140F07", text: "#F7EBCB", glitter: ["#FFF4D6", "#F3D48C", "#FFFFFF", "#D8B26A", "#FFE7A3"], light: "255,240,205", ring: "255,214,140" },
   { id: "blush", gown: "#FFBFD4", label: "Blush & rose gold", curtain: "#B0566B", deep: "#2A0E16", text: "#FFE4EC", glitter: ["#FFE4EC", "#F7B6C8", "#FFFFFF", "#E8B4A0", "#FF8FB1"], light: "255,224,234", ring: "255,150,190" },
   { id: "sapphire", gown: "#CFE0FF", label: "Sapphire & silver", curtain: "#1F3A7A", deep: "#060C20", text: "#E8F0FF", glitter: ["#E8F0FF", "#B8C8EE", "#FFFFFF", "#7FA6FF", "#D6E2FF"], light: "220,232,255", ring: "140,180,255" },
@@ -44,7 +44,7 @@ const paletteOf = (id) => GLITTER_PALETTES.find((x) => x.id === id);
 // of sparkles at the moment the curtain opens. Two canvases: one behind the
 // couple (back of the ring, glints) and one in front (front of the ring,
 // falling foil, the burst).
-function StageSparkle({ on, back, front, colors, ring, floor = true }) {
+function StageSparkle({ on, back, front, colors, ring, floor = true, flash = "#FFFFFF" }) {
   useEffect(() => {
     if (!on) return undefined;
     const cb = back.current;
@@ -57,6 +57,7 @@ function StageSparkle({ on, back, front, colors, ring, floor = true }) {
     const xb = cb.getContext("2d");
     const xf = cf.getContext("2d");
     const pick = () => colors[(Math.random() * colors.length) | 0];
+    const flashColor = flash;
     const cx = W / 2;
     const cy = H * 0.872;
     const rx = Math.min(W * 0.38, 190);
@@ -154,7 +155,7 @@ function StageSparkle({ on, back, front, colors, ring, floor = true }) {
         xf.translate(f.x, f.y);
         xf.rotate(f.a * 0.5);
         xf.globalAlpha = (0.35 + 0.65 * flash) * fade;
-        xf.fillStyle = flash > 0.92 ? "#FFFFFF" : f.c;
+        xf.fillStyle = flash > 0.92 ? flashColor : f.c;
         xf.fillRect(-f.w / 2, -f.h / 2, f.w * (0.25 + 0.75 * flash), f.h);
         xf.restore();
       }
@@ -354,11 +355,13 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
     c.height = H * dpr;
     const ctx = c.getContext("2d");
     ctx.scale(dpr, dpr);
+    const flash = pal?.flash || "#FFFFFF";
     const palette = pal ? pal.glitter : [cssVar(root, "--gl", "#F3DC9B"), cssVar(root, "--g", "#D4AF5A"), "#FFFFFF", cssVar(root, "--p", "#7F1022")];
-    const n = Math.min(3200, Math.round((W * H) / 110));
+    // A dense layer of glitter, like a sequinned cloth.
+    const n = Math.min(5200, Math.round((W * H) / 66));
     const ps = Array.from({ length: n }, () => ({
-      x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, s: 1 + Math.random() * 2.6,
-      c: palette[(Math.random() * palette.length) | 0], t: Math.random() * 6.3, gone: false,
+      x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, s: 1.3 + Math.random() * 2.9,
+      c: palette[(Math.random() * palette.length) | 0], t: Math.random() * 6.3, gone: false, sh: Math.random() < 0.15,
     }));
     let alive = n;
     let raf;
@@ -371,6 +374,17 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
       ctx.fillStyle = cssVar(root, "--pd", "#2A0509");
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
+      // A soft band of light sweeping across, like light over sequins.
+      if (alive / n > 0.3) {
+        const span = W + H;
+        const x0 = ((now / 7) % (span * 1.6)) - H;
+        const g = ctx.createLinearGradient(x0, 0, x0 + H * 0.55, H);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(0.5, "rgba(255,255,255,0.07)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
       const sw = swipe.current;
       for (const p of ps) {
         if (p.gone) continue;
@@ -395,6 +409,20 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
         ctx.globalAlpha = tw;
         ctx.fillStyle = p.c;
         ctx.fillRect(p.x, p.y, p.s, p.s);
+        // Some flakes catch the light: a bright flash and a little star glint.
+        if (p.sh && tw > 0.9) {
+          const k = (tw - 0.9) * 10;
+          ctx.globalAlpha = k;
+          ctx.fillStyle = flash;
+          ctx.fillRect(p.x, p.y, p.s, p.s);
+          ctx.strokeStyle = flash;
+          ctx.lineWidth = 0.8;
+          const g = p.s * 2.6 * k + 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x + p.s / 2 - g, p.y + p.s / 2); ctx.lineTo(p.x + p.s / 2 + g, p.y + p.s / 2);
+          ctx.moveTo(p.x + p.s / 2, p.y + p.s / 2 - g); ctx.lineTo(p.x + p.s / 2, p.y + p.s / 2 + g);
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
       if (swipe.current) swipe.current = { ...swipe.current, dx: swipe.current.dx * 0.6, dy: swipe.current.dy * 0.6 };
@@ -502,7 +530,7 @@ function BlowStage({ w, pos, onStart, onDone, greeting }) {
           </>
         )}
         <canvas ref={fxFront} className="mj-fx mj-fx-front" aria-hidden data-testid="stage-sparkle" />
-        <StageSparkle on={stage} floor={!stagePhoto} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} />
+        <StageSparkle on={stage} floor={!stagePhoto} back={fxBack} front={fxFront} colors={pal ? pal.glitter : ["#F6E3B4", "#E9C46A", "#FFFFFF", "#FF8FB1"]} ring={pal ? pal.ring : "255,160,170"} flash={pal?.flash} />
         <div className="mj-stage-text">
           {greeting && <div className="mj-greet">{greeting}</div>}
           <div className="mj-small">Together with their families</div>
