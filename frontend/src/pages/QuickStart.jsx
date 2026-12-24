@@ -95,7 +95,7 @@ export default function QuickStart() {
       <Nav />
       <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10 sm:py-16">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-stone-500 hover:text-[#D97757]"><ArrowLeft className="h-4 w-4" /> Back to InviteCraft</Link>
-        <div className="mt-8 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
           <section>
             <span className="chip-label">Your first invitation</span>
             <h1 className="font-display mt-3 text-5xl leading-tight">Make it yours in two minutes.</h1>

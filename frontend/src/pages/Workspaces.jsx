@@ -101,7 +101,7 @@ export default function Workspaces() {
         <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-stone-500 hover:text-[#D97757]"><ArrowLeft className="h-4 w-4" /> Back to studio</Link>
         <div className="mt-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><span className="chip-label">Professional studio</span><h1 className="font-display mt-2 text-5xl">Client workspaces</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-stone-600">Keep each family’s invitations together and send a clean review link before publishing.</p></div><div className="inline-flex items-center gap-2 rounded-full bg-[#FBEEE1] px-4 py-2 text-xs text-[#B85C3E]"><Briefcase className="h-4 w-4" /> Client-ready workflow</div></div>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-[360px_1fr] lg:items-start">
+        <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
           <form onSubmit={create} className="rounded-2xl border border-stone-200 bg-white p-6" data-testid="workspace-create-form">
             <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#D97757]" /><h2 className="font-display text-2xl">New client</h2></div>
             <div className="mt-5 space-y-4">

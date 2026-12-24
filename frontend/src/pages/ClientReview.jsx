@@ -93,7 +93,7 @@ function ReviewItem({ inv, index, token, reviewer, initial }) {
   };
 
   return (
-    <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" data-testid={`review-item-${inv.id}`}>
+    <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" data-testid={`review-item-${inv.id}`}>
       <div className="flex min-w-0 justify-center">
         {inv.layout === "premium" ? (
           <div className="relative h-[720px] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-[28px] border border-stone-200 bg-white shadow-sm">

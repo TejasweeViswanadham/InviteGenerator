@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import api from "@/lib/api";
 import Nav from "@/components/Nav";
@@ -27,7 +27,7 @@ export default function Guests() {
   const [emailSubject, setEmailSubject] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [invRes, guestsRes, analyticsRes] = await Promise.all([
@@ -47,9 +47,9 @@ export default function Guests() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate]);
 
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { load(); }, [load]);
 
   const addGuest = async (e) => {
     e.preventDefault();

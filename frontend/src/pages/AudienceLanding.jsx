@@ -141,7 +141,7 @@ export default function AudienceLanding({ page }) {
 
         <section className="mx-auto max-w-7xl px-6 py-20 sm:px-10">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><span className="chip-label"><Sparkles className="mr-1 inline h-3.5 w-3.5" /> Made for your moment</span><h2 className="font-display mt-3 text-4xl">Start with a real design.</h2></div><Link to={templateLink} className="text-sm text-[#B85C3E] underline underline-offset-4">See all matching templates</Link></div>
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">{examples.map((template) => <Link key={template.id} to={`${quickStart}&template=${template.id}`} className="rounded-2xl border border-stone-200 bg-white p-3 transition-shadow hover:shadow-lg"><ScaledBox width={600} height={800}><InviteCanvas data={{ ...template.data, photos: template.data.photos || [] }} /></ScaledBox><div className="px-2 pb-2 pt-3"><span className="chip-label">Use {template.name}</span></div></Link>)}</div>
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3">{examples.map((template) => <Link key={template.id} to={`${quickStart}&template=${template.id}`} className="rounded-2xl border border-stone-200 bg-white p-3 transition-shadow hover:shadow-lg"><ScaledBox width={600} height={800}><InviteCanvas data={{ ...template.data, photos: template.data.photos || [] }} /></ScaledBox><div className="px-2 pb-2 pt-3"><span className="chip-label">Use {template.name}</span></div></Link>)}</div>
         </section>
       </main>
     </div>

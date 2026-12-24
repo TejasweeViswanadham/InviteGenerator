@@ -25,6 +25,7 @@ import OurWork from "@/pages/OurWork";
 import OurWorkView from "@/pages/OurWorkView";
 import Collections, { CollectionPage } from "@/pages/Collections";
 import DesignPreview from "@/pages/DesignPreview";
+import NotFound from "@/pages/NotFound";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -95,6 +96,7 @@ function AppShell() {
         <Route path="/wedding-professionals" element={<AudienceLanding page="professionals" />} />
         <Route path="/editor/:id" element={<EditorRoute><Editor /></EditorRoute>} />
         <Route path="/invite/:id/guests" element={<Protected><Guests /></Protected>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <AnalyticsConsentBanner />
     </>
