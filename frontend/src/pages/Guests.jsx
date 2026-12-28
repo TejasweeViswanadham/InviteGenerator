@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import Nav from "@/components/Nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +62,7 @@ export default function Guests() {
       setNewGuest({ name: "", email: "" });
       load();
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Add failed");
+      toast.error(errorMessage(err, "Add failed"));
     }
   };
 
@@ -86,7 +86,7 @@ export default function Guests() {
       setBulk("");
       load();
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Bulk add failed");
+      toast.error(errorMessage(err, "Bulk add failed"));
     }
   };
 
@@ -108,7 +108,7 @@ export default function Guests() {
       toast.success(`Sent ${data.sent} of ${data.total_targets} — ${data.failed.length} failed`);
       load();
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Send failed");
+      toast.error(errorMessage(err, "Send failed"));
     } finally {
       setSending(false);
     }

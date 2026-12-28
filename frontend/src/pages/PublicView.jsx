@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
 import EffectsLayer from "@/components/EffectsLayer";
@@ -51,7 +51,7 @@ export default function PublicView() {
       setRsvp((r) => ({ ...r, submitted: true, loading: false }));
       toast.success("Thank you for your RSVP!");
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "RSVP failed");
+      toast.error(errorMessage(err, "RSVP failed"));
       setRsvp((r) => ({ ...r, loading: false }));
     }
   };

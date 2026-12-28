@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Nav from "@/components/Nav";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,7 +42,7 @@ export default function Workspaces() {
       toast.success("Client workspace created");
       load();
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Could not create workspace");
+      toast.error(errorMessage(error, "Could not create workspace"));
     } finally {
       setCreating(false);
     }
@@ -55,7 +55,7 @@ export default function Workspaces() {
       toast.success("Invitation added to workspace");
       load();
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Could not add invitation");
+      toast.error(errorMessage(error, "Could not add invitation"));
     }
   };
 
@@ -64,7 +64,7 @@ export default function Workspaces() {
       await api.delete(`/workspaces/${workspaceId}/invitations/${invitationId}`);
       load();
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Could not remove invitation");
+      toast.error(errorMessage(error, "Could not remove invitation"));
     }
   };
 
@@ -75,7 +75,7 @@ export default function Workspaces() {
       toast.success("Workspace archived");
       load();
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Could not archive workspace");
+      toast.error(errorMessage(error, "Could not archive workspace"));
     }
   };
 
@@ -84,7 +84,7 @@ export default function Workspaces() {
       await api.patch(`/workspaces/${workspaceId}/order-status`, { status });
       setWorkspaces((list) => list.map((w) => (w.id === workspaceId ? { ...w, order: { ...w.order, status } } : w)));
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Could not update the order");
+      toast.error(errorMessage(error, "Could not update the order"));
     }
   };
 

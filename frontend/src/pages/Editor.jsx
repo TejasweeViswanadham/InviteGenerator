@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth.jsx";
 import { rememberLastEdit } from "@/lib/resume";
+import { clearUnsaved, keepUnsaved, readUnsaved } from "@/lib/unsaved";
 import Nav from "@/components/Nav";
 import api, { errorMessage, uploadFile } from "@/lib/api";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ import {
 import useUndo from "@/lib/useUndo";
 
 const DEBOUNCE = 500;
+const RETRY_SAVE = 8000;
 
 export default function Editor() {
   const { id } = useParams();
@@ -63,6 +65,9 @@ export default function Editor() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveFailures, setSaveFailures] = useState(0); // in a row; 0 = everything is saved
+  const saveSeq = useRef(0); // the newest save decides what the status shows
+  const savedData = useRef(null); // last version the server is known to have
   const [selectedPhotoId, setSelectedPhotoId] = useState(null);
   const [musicPresets, setMusicPresets] = useState([]);
   const [aiText, setAiText] = useState({ loading: false, vibe: "elegant", details: "" });
@@ -105,7 +110,22 @@ export default function Editor() {
           navigate("/templates", { replace: true });
           return;
         }
-        setData(invRes.data);
+        savedData.current = invRes.data;
+        const kept = isDraft ? null : readUnsaved(id);
+        if (kept && kept.at >= Date.parse(invRes.data.updated_at || 0)) {
+          setData({ ...invRes.data, ...kept.edits });
+          toast.success("Your unsaved changes are back");
+        } else {
+          setData(invRes.data);
+          // The invitation changed after these were kept (perhaps on another
+          // device), so let the owner choose.
+          if (kept) {
+            toast.message("This device has older changes that weren't saved", {
+              duration: 20000,
+              action: { label: "Use them", onClick: () => setData((prev) => ({ ...prev, ...kept.edits })) },
+            });
+          }
+        }
         trackEvent("editor_start", { source: isDraft ? "draft" : "saved_invitation" });
         // Backend presets → convert to frontend shape with backend-served URLs.
         // Add "No music" option at the top.
@@ -147,9 +167,13 @@ export default function Editor() {
       }
       const payload = { ...snap };
       ["id", "user_id", "share_id", "created_at", "updated_at"].forEach((k) => delete payload[k]);
+      // Kept in this browser until the server confirms the save below.
+      const unsaved = snap !== savedData.current;
+      if (unsaved) keepUnsaved(id, snap);
+      const token = localStorage.getItem("ic_token");
+      if (!token) return; // signed out: put back after the next login
       // Best-effort synchronous-ish save with keepalive fetch
       try {
-        const token = localStorage.getItem("ic_token");
         fetch(`${process.env.REACT_APP_BACKEND_URL}/api/invitations/${id}`, {
           method: "PATCH",
           headers: {
@@ -158,7 +182,7 @@ export default function Editor() {
           },
           body: JSON.stringify(payload),
           keepalive: true,
-        }).catch(() => {});
+        }).then((r) => { if (r.ok && unsaved) clearUnsaved(id); }).catch(() => {});
       } catch {}
     };
     // eslint-disable-next-line
@@ -187,33 +211,60 @@ export default function Editor() {
   const [shareOpen, setShareOpen] = useState(false);
   const { undo, redo, canUndo, canRedo } = useUndo(data, setData, id);
 
+  // Saves the latest version. Returns whether it worked.
   const save = async (announce = true) => {
-    if (!data) return;
+    const snap = latestData.current;
+    if (!snap) return false;
     if (isDraft) {
-      const ok = saveDraft(data);
+      const ok = saveDraft(snap);
       if (ok && !trackedSave.current) {
         trackedSave.current = true;
         trackEvent("invitation_save", { status: "draft" });
       }
       if (announce) ok ? toast.success("Saved in this browser") : toast.error("Your browser couldn't save the draft");
-      return;
+      return ok;
     }
+    const seq = ++saveSeq.current;
     setSaving(true);
     try {
-      const payload = { ...data };
+      const payload = { ...snap };
       ["id", "user_id", "share_id", "created_at", "updated_at"].forEach((k) => delete payload[k]);
       await api.patch(`/invitations/${id}`, payload);
+      if (seq === saveSeq.current) {
+        savedData.current = snap;
+        clearUnsaved(id);
+        setSaveFailures(0);
+      }
       if (!trackedSave.current) {
         trackedSave.current = true;
         trackEvent("invitation_save", { status: "success" });
       }
       if (announce) toast.success("Saved");
-    } catch {
-      if (announce) toast.error("Save failed");
+      return true;
+    } catch (err) {
+      if (seq === saveSeq.current) {
+        const kept = keepUnsaved(id, latestData.current);
+        setSaveFailures((n) => n + 1);
+        if (err?.response?.status === 401) {
+          toast.error(kept
+            ? "Please sign in again. Your changes are kept on this device."
+            : "Please sign in again. Your last changes couldn't be saved.", { id: "save-failed" });
+        } else if (announce || !saveFailures) {
+          toast.error(`Not saved. ${errorMessage(err, "Please try again.")}`, { id: "save-failed" });
+        }
+      }
+      return false;
     } finally {
-      setSaving(false);
+      if (seq === saveSeq.current) setSaving(false);
     }
   };
+  // Keep trying after a failed save (a new edit also tries again).
+  useEffect(() => {
+    if (!saveFailures) return undefined;
+    const t = setTimeout(() => save(false), RETRY_SAVE);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line
+  }, [saveFailures]);
 
   const backgrounds = useMemo(() => BACKGROUND_LIBRARY[data?.event_type] || [], [data?.event_type]);
   const photoQuery = useMemo(() => photoQueryFor(data), [data?.event_type, data?.background_url]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -359,7 +410,7 @@ export default function Editor() {
   };
   const flushSave = async () => {
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
-    await save(false);
+    return save(false);
   };
   // A snapshot of the card becomes the picture chat apps show with the link.
   const [sharePreview, setSharePreview] = useState(null); // { url, file } once ready
@@ -392,7 +443,10 @@ export default function Editor() {
   const openShare = async () => {
     if (needAccount("share your invitation on WhatsApp and collect RSVPs")) return;
     // Flush pending save first so guests see the latest content.
-    await flushSave();
+    if (!(await flushSave())) {
+      toast.error("Your latest changes aren't saved yet, so guests would see the old version. Please try again in a moment.", { id: "save-failed" });
+      return;
+    }
     setShareOpen(true);
     prepareSharePreview();
   };
@@ -401,7 +455,11 @@ export default function Editor() {
   const previewAsGuest = async () => {
     if (needAccount("preview your invitation as guests will see it")) return;
     const win = window.open("", "_blank");
-    await flushSave();
+    if (!(await flushSave())) {
+      win?.close();
+      toast.error("Your latest changes aren't saved yet. Please try again in a moment.", { id: "save-failed" });
+      return;
+    }
     // ?preview tells the guest page to show a "Back to editor" button (owner only).
     const url = `${shareUrl(data.share_id)}?preview=${id}`;
     if (win) win.location.href = url;
@@ -452,8 +510,10 @@ export default function Editor() {
                   <Redo2 className="h-4 w-4" /><span className="ml-1 hidden sm:inline">Redo</span>
                 </Button>
               </div>
-              <div className="text-right text-xs text-stone-500">
-                {isDraft ? "Draft · saved in this browser" : saving ? "Saving…" : "Auto-saved"}
+              <div className="text-right text-xs text-stone-500" data-testid="editor-save-status">
+                {isDraft ? "Draft · saved in this browser" : saving ? "Saving…" : saveFailures ? (
+                  <button type="button" onClick={() => save(true)} className="font-medium text-red-700 underline">Not saved · try again</button>
+                ) : "Auto-saved"}
               </div>
             </div>
           </div>

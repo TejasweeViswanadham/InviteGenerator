@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Nav from "@/components/Nav";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Plus, Trash2, ExternalLink, Pencil, History, Star } from "lucide-react";
@@ -46,7 +46,7 @@ export default function Dashboard() {
       setItems((prev) => prev.map((x) => (x.id === inv.id ? { ...x, portfolio: data } : x)));
       toast.success(show ? "Added to Our work" : "Removed from Our work");
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Could not update Our work");
+      toast.error(errorMessage(e, "Could not update Our work"));
     }
   };
 

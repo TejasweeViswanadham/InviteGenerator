@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import InviteCanvas from "@/components/InviteCanvas";
 import ScaledBox from "@/components/ScaledBox";
 import PremiumSite from "@/components/premium/PremiumSite";
@@ -86,7 +86,7 @@ function ReviewItem({ inv, index, token, reviewer, initial }) {
       setComment("");
       toast.success(kind === "approved" ? "Approved — thank you!" : "Thanks! Your notes were sent.");
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Could not send. Please try again.");
+      toast.error(errorMessage(err, "Could not send. Please try again."));
     } finally {
       setSending(false);
     }

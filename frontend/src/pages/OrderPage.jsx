@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, CheckCircle2, Loader2, Sparkles, X } from "lucide-react";
 import Nav from "@/components/Nav";
-import api from "@/lib/api";
+import api, { errorMessage } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,7 @@ export default function OrderPage() {
       trackEvent("invitation_share", { source: "order", status: pkg });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Could not send your request. Please try again.");
+      toast.error(errorMessage(err, "Could not send your request. Please try again."));
     } finally {
       setSending(false);
     }

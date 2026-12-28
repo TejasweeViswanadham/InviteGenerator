@@ -34,6 +34,7 @@ pip install -r requirements.txt -r ci/requirements.txt
 python ci/check_workspaces.py
 python ci/check_orders.py
 python ci/check_uploads.py
+python ci/check_rsvp.py
 ```
 
 ## When a test fails on GitHub

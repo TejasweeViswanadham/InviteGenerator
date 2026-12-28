@@ -628,39 +628,46 @@ async def delete_blessing(inv_id: str, blessing_id: str, user: dict = Depends(ge
     return {"ok": True}
 
 
+# Guest lists are only ever changed one entry at a time, in a single database
+# operation. Reading the list, editing it and writing it all back would lose
+# replies that arrive in between.
 @api_router.post("/public/{share_id}/rsvp")
 async def public_rsvp(share_id: str, body: RSVPIn):
-    inv = await db.invitations.find_one({"share_id": share_id})
-    if not inv:
-        raise HTTPException(status_code=404, detail="Invitation not found")
-    guests = inv.get("guests", [])
     email = body.email.lower()
     now = _now_iso()
-    for g in guests:
-        if g.get("email", "").lower() == email:
-            g["status"] = body.status
-            g["responded_at"] = now
-            if body.note:
-                g["note"] = body.note
-            if body.name:
-                g["name"] = body.name
-            break
-    else:
-        guests.append({
-            "id": uuid.uuid4().hex[:8],
-            "name": body.name or email.split("@")[0],
-            "email": email,
-            "status": body.status,
-            "note": body.note or "",
-            "invited_at": None,
-            "responded_at": now,
-            "source": "public",
-        })
-    await db.invitations.update_one(
-        {"share_id": share_id},
-        {"$set": {"guests": guests, "updated_at": now}},
-    )
-    return {"success": True, "status": body.status}
+    reply = {"status": body.status, "responded_at": now}
+    if body.note:
+        reply["note"] = body.note
+    if body.name:
+        reply["name"] = body.name
+    changes = {f"guests.$.{k}": v for k, v in reply.items()}
+    new_guest = {
+        "id": uuid.uuid4().hex[:8],
+        "name": body.name or email.split("@")[0],
+        "email": email,
+        "status": body.status,
+        "note": body.note or "",
+        "invited_at": None,
+        "responded_at": now,
+        "source": "public",
+    }
+    # The second pass covers the same guest being added between the two updates.
+    for _ in range(2):
+        res = await db.invitations.update_one(
+            {"share_id": share_id, "guests.email": email},
+            {"$set": {**changes, "updated_at": now}},
+        )
+        if res.matched_count:
+            return {"success": True, "status": body.status}
+        res = await db.invitations.update_one(
+            {"share_id": share_id, "guests.email": {"$ne": email}},
+            {"$push": {"guests": new_guest}, "$set": {"updated_at": now}},
+        )
+        if res.matched_count:
+            return {"success": True, "status": body.status}
+    if not await db.invitations.find_one({"share_id": share_id}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    raise HTTPException(status_code=503, detail="Couldn't save your reply. Please try again.")
 
 
 @api_router.get("/invitations/{inv_id}/guests")
@@ -673,43 +680,47 @@ async def list_guests(inv_id: str, user: dict = Depends(get_current_user)):
 
 @api_router.post("/invitations/{inv_id}/guests")
 async def add_guests(inv_id: str, body: GuestBulkIn, user: dict = Depends(get_current_user)):
-    inv = await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0})
-    if not inv:
-        raise HTTPException(status_code=404, detail="Invitation not found")
-    guests = inv.get("guests", [])
-    existing = {g["email"].lower() for g in guests}
-    added = []
-    for g in body.guests:
-        em = g.email.lower()
-        if em in existing:
-            continue
-        record = {
-            "id": uuid.uuid4().hex[:8],
-            "name": g.name,
-            "email": em,
-            "status": "pending",
-            "invited_at": None,
-            "responded_at": None,
-            "source": "manual",
-        }
-        guests.append(record)
-        added.append(record)
-        existing.add(em)
-    await db.invitations.update_one(
-        {"id": inv_id}, {"$set": {"guests": guests, "updated_at": _now_iso()}}
-    )
-    return {"added": added, "total": len(guests)}
+    # Retried if one of these guests replies or is added while we're working.
+    for _ in range(5):
+        inv = await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0, "guests": 1})
+        if inv is None:
+            raise HTTPException(status_code=404, detail="Invitation not found")
+        guests = inv.get("guests", [])
+        existing = {g["email"].lower() for g in guests}
+        added = []
+        for g in body.guests:
+            em = g.email.lower()
+            if em in existing:
+                continue
+            existing.add(em)
+            added.append({
+                "id": uuid.uuid4().hex[:8],
+                "name": g.name,
+                "email": em,
+                "status": "pending",
+                "invited_at": None,
+                "responded_at": None,
+                "source": "manual",
+            })
+        if not added:
+            return {"added": [], "total": len(guests)}
+        res = await db.invitations.update_one(
+            {"id": inv_id, "user_id": user["id"], "guests.email": {"$nin": [g["email"] for g in added]}},
+            {"$push": {"guests": {"$each": added}}, "$set": {"updated_at": _now_iso()}},
+        )
+        if res.matched_count:
+            return {"added": added, "total": len(guests) + len(added)}
+    raise HTTPException(status_code=503, detail="The guest list is busy. Please try again.")
 
 
 @api_router.delete("/invitations/{inv_id}/guests/{guest_id}")
 async def remove_guest(inv_id: str, guest_id: str, user: dict = Depends(get_current_user)):
-    inv = await db.invitations.find_one({"id": inv_id, "user_id": user["id"]}, {"_id": 0})
-    if not inv:
-        raise HTTPException(status_code=404, detail="Invitation not found")
-    guests = [g for g in inv.get("guests", []) if g.get("id") != guest_id]
-    await db.invitations.update_one(
-        {"id": inv_id}, {"$set": {"guests": guests, "updated_at": _now_iso()}}
+    res = await db.invitations.update_one(
+        {"id": inv_id, "user_id": user["id"]},
+        {"$pull": {"guests": {"id": guest_id}}, "$set": {"updated_at": _now_iso()}},
     )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invitation not found")
     return {"success": True}
 
 
@@ -828,15 +839,16 @@ async def send_invites(
     for g in targets:
         ok, info = await asyncio.to_thread(_send_via_resend, g["email"], subject, html)
         if ok:
-            g["invited_at"] = _now_iso()
-            g["last_send_id"] = info
+            # Only this guest's "invited" fields: replies may arrive while we send.
+            await db.invitations.update_one(
+                {"id": inv_id, "guests.id": g["id"]},
+                {"$set": {"guests.$.invited_at": _now_iso(), "guests.$.last_send_id": info}},
+            )
             sent += 1
         else:
             failed.append({"email": g["email"], "error": info})
 
-    await db.invitations.update_one(
-        {"id": inv_id}, {"$set": {"guests": guests, "updated_at": _now_iso()}}
-    )
+    await db.invitations.update_one({"id": inv_id}, {"$set": {"updated_at": _now_iso()}})
     return {"sent": sent, "failed": failed, "total_targets": len(targets)}
 
 
